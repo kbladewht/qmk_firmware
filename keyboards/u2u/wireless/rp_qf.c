@@ -106,7 +106,7 @@ void turnoff_caps_led(void){
 }
 
 void setWKPin_low(void) {
-    writePinLow(WK_PIN);
+    gpio_write_pin_low(WK_PIN);
 }
 
 
@@ -115,7 +115,7 @@ void setWKPin_high(void) {
 }
 
 uint8_t readWKPin(void) {
-   return readPin(WK_PIN);
+   return gpio_read_pin(WK_PIN);
 }
 
 
@@ -126,13 +126,13 @@ pin_t get_handwire_detect_pin(void){
 
 
 uint8_t read_handwire_detect(void) {
-     return readPin(HAND_WIRE_DETECT);
+     return gpio_read_pin(HAND_WIRE_DETECT);
 }
 
 
 void setHandWireLow(void) {
      #if defined (HAND_WIRE_DETECT)
-     setPinInputLow(HAND_WIRE_DETECT);
+     gpio_set_pin_input_low(HAND_WIRE_DETECT);
         #endif
 }
 

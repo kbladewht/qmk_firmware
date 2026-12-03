@@ -150,7 +150,7 @@ void        board_init_qf(void) {
     setHandWireLow();
     // Call set_init_raw function
 
-    // setPinInputHigh(B15);
+    // gpio_set_pin_input_high(B15);
     // set_init_raw();
 
     // Initialize UART with baud rate of 115200

@@ -10,14 +10,14 @@
 
 
 void writeHighPinOut(pin_t pin){
-    setPinOutput(pin);
-    writePinHigh(pin);
+    gpio_set_pin_output(pin);
+    gpio_write_pin_high(pin);
 }
 
 
 void writeLowPinOut(pin_t pin){
-    setPinOutput(pin);
-    writePinLow(pin);
+    gpio_set_pin_output(pin);
+    gpio_write_pin_low(pin);
 }
 
 void writeHighPinInOD(pin_t pin){
@@ -41,9 +41,9 @@ void setPinOpenDrainLow(pin_t pin) {
 
 void turn_on_led(pin_t pin){
     if(LED_ON_HIGH==1){
-        writePinHigh(pin);
+        gpio_write_pin_high(pin);
     }else{
-        writePinLow(pin);
+        gpio_write_pin_low(pin);
     }
 }
 // #include "hardware/irq.h"

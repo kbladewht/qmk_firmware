@@ -4,6 +4,7 @@
 #include "ch.h"
 #include "hal.h"
 #include "uart.h"
+#include "pico/platform.h"
 
 // 1ms repeat timer for USB frame
 extern void pio_usb_host_frame(void);
@@ -75,7 +76,7 @@ extern void startKeyTest(void);
 void        check_and_trigger_event(void) {
     uint32_t current_time = timer_read(); // 获取当前时间
 
-    bool btn_status = readPin(START_IO);
+    bool btn_status = gpio_read_pin(START_IO);
     if (btn_status == false) { // false 是探测是否这个开关接地 了
         // 如果当前时间与上次触发时间差超过5秒，则触发
         if ((current_time - last_trigger_time) > TIMEOUT) {
@@ -101,8 +102,8 @@ static THD_FUNCTION(c1_main_task_wrapper, arg) {
 
         if (count22 % 10000 == 0) {
             writeHighPinInOD(START_IO);
-            // uint8_t manual_trigger_btn = readPin(START_IO);
-            uint8_t status3157 = readPin(CONTROL_3157_IO);
+            // uint8_t manual_trigger_btn = gpio_read_pin(START_IO);
+            uint8_t status3157 = gpio_read_pin(CONTROL_3157_IO);
 
             // xprintf("core1 seq/start 3157 status is  %ld/%d \n",count22/10000,status3157);
             extern volatile uint8_t startFlag;
@@ -168,9 +169,9 @@ void c1_main(void) {
     chSysUnlock();
 
     // USB host stack uses PIO and DMA
-    hal_lld_peripheral_unreset(RESETS_ALLREG_PIO0);
-    hal_lld_peripheral_unreset(RESETS_ALLREG_PIO1);
-    hal_lld_peripheral_unreset(RESETS_ALLREG_DMA);
+    rp_peripheral_unreset(RESETS_ALLREG_PIO0);
+    rp_peripheral_unreset(RESETS_ALLREG_PIO1);
+    rp_peripheral_unreset(RESETS_ALLREG_DMA);
 
     // Initialize USB host stack
     uprintf("c1_usbh start\n");

@@ -36,6 +36,8 @@
 #undef CORTEX_MODEL
 #define CH_CFG_USE_SMP 0
 
+#define TUP_DCD_ENDPOINT_MAX 16
+
 #ifndef __unused
 #define __unused __attribute__((unused))
 #endif

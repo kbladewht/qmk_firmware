@@ -26,6 +26,11 @@ SRC += lib/pico-sdk/src/rp2_common/pico_multicore/multicore.c
 SRC += lib/pico-sdk/src/rp2_common/hardware_irq/irq.c
 
 SRC += lib/pico-sdk/src/host/pico_stdlib/stdlib.c
+SRC += lib/pico-sdk/src/rp2_common/hardware_timer/timer.c
+SRC += lib/pico-sdk/src/rp2_common/hardware_claim/claim.c
+SRC += lib/pico-sdk/src/rp2_common/hardware_gpio/gpio.c
+SRC += lib/pico-sdk/src/rp2_common/hardware_pio/pio.c
+SRC += lib/pico-sdk/src/rp2_common/hardware_clocks/clocks.c
 
 VPATH += keyboards/u2u/lib/tinyusb/src
 VPATH += lib/pico-sdk/src/rp2_common/hardware_dma/include
@@ -40,3 +45,24 @@ VPATH += lib/pico-sdk/src/common/pico_sync/include
 VPATH += lib/pico-sdk/src/common/pico_util/include
 
 VPATH += lib/pico-sdk/src/rp2_common/pico_multicore/include
+
+# Pico-SDK headers needed by Pico-PIO-USB on RP2350.
+# Do not add pico_stdio_usb/include here: it shadows our tusb_config.h.
+VPATH += lib/pico-sdk/src/rp2_common/hardware_pio/include
+VPATH += lib/pico-sdk/src/rp2_common/hardware_clocks/include
+VPATH += lib/pico-sdk/src/rp2_common/hardware_gpio/include
+VPATH += lib/pico-sdk/src/rp2_common/hardware_sync/include
+VPATH += lib/pico-sdk/src/rp2_common/hardware_base/include
+VPATH += lib/pico-sdk/src/rp2_common/hardware_claim/include
+VPATH += lib/pico-sdk/src/rp2_common/hardware_timer/include
+VPATH += lib/pico-sdk/src/rp2_common/hardware_watchdog/include
+VPATH += lib/pico-sdk/src/rp2_common/hardware_xosc/include
+VPATH += lib/pico-sdk/src/rp2_common/hardware_pll/include
+VPATH += lib/pico-sdk/src/rp2_common/hardware_resets/include
+VPATH += lib/pico-sdk/src/rp2_common/hardware_vreg/include
+VPATH += lib/pico-sdk/src/rp2_common/pico_platform/include
+VPATH += lib/pico-sdk/src/rp2_common/pico_bootrom/include
+VPATH += lib/pico-sdk/src/rp2_common/pico_runtime/include
+VPATH += lib/pico-sdk/src/common/pico_base/include
+VPATH += lib/pico-sdk/src/rp2040/hardware_regs/include
+VPATH += lib/pico-sdk/src/rp2040/hardware_structs/include

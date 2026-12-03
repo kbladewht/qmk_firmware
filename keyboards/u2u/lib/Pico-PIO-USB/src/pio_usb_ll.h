@@ -148,14 +148,14 @@ pio_usb_bus_get_line_state(root_port_t *root) {
   uint32_t const chip_id = *((io_ro_32*)(SYSINFO_BASE + SYSINFO_CHIP_ID_OFFSET));
   uint32_t const chip_version = (chip_id & SYSINFO_CHIP_ID_REVISION_BITS) >> SYSINFO_CHIP_ID_REVISION_LSB;
   if (chip_version <= 2) {
-    hw_clear_bits(&pads_bank0_hw->io[root->pin_dp], PADS_BANK0_GPIO0_IE_BITS);
-    hw_clear_bits(&pads_bank0_hw->io[root->pin_dm], PADS_BANK0_GPIO0_IE_BITS);
+    hw_clear_bits(&padsbank0_hw->io[root->pin_dp], PADS_BANK0_GPIO0_IE_BITS);
+    hw_clear_bits(&padsbank0_hw->io[root->pin_dm], PADS_BANK0_GPIO0_IE_BITS);
 
     // short delay to drain leaked current, required when overclocked CPU, tested with 264Mhz
     __asm volatile("nop; nop; nop; nop; nop; nop; nop; nop;");
 
-    hw_set_bits(&pads_bank0_hw->io[root->pin_dp], PADS_BANK0_GPIO0_IE_BITS);
-    hw_set_bits(&pads_bank0_hw->io[root->pin_dm], PADS_BANK0_GPIO0_IE_BITS);
+    hw_set_bits(&padsbank0_hw->io[root->pin_dp], PADS_BANK0_GPIO0_IE_BITS);
+    hw_set_bits(&padsbank0_hw->io[root->pin_dm], PADS_BANK0_GPIO0_IE_BITS);
   }
 #endif
 

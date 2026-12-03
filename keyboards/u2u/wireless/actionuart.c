@@ -23,8 +23,8 @@ void uartSendByAction(uint8_t actionCode){
 }
 
 void writeHighPinOut(pin_t pin){
-    setPinOutput(pin);
-    writePinHigh(pin);
+    gpio_set_pin_output(pin);
+    gpio_write_pin_high(pin);
 }
 
 
@@ -33,18 +33,18 @@ void switch_cols_gpio_from_3V(pin_t pin){
 }
 
 void writeLowPinOut(pin_t pin){
-    setPinOutput(pin);
-    writePinLow(pin);
+    gpio_set_pin_output(pin);
+    gpio_write_pin_low(pin);
 }
 
 void writeHighPinOutOD(pin_t pin){
-    // setPinOutputOpenDrain(pin);
-    // writePinHigh(pin);
+    // gpio_set_pin_output_open_drain(pin);
+    // gpio_write_pin_high(pin);
 }
 
 void writeLowPinOutOD(pin_t pin){
-    // setPinOutputOpenDrain(pin);
-    // writePinLow(pin);
+    // gpio_set_pin_output_open_drain(pin);
+    // gpio_write_pin_low(pin);
 }
 
 void pair_blueMode(void){
@@ -107,9 +107,9 @@ void turn_on_led(pin_t pin){
         return;
     }
     if(LED_ON_HIGH==1){
-        writePinHigh(pin);
+        gpio_write_pin_high(pin);
     }else{
-        writePinLow(pin);
+        gpio_write_pin_low(pin);
     }
 }
 
@@ -117,9 +117,9 @@ void turn_on_led(pin_t pin){
 
 void turn_off_led(pin_t pin){
     // if(LED_ON_HIGH==1){
-    //     writePinLow(pin);
+    //     gpio_write_pin_low(pin);
     // }else{
-    //     writePinHigh(pin);
+    //     gpio_write_pin_high(pin);
     // }
 }
 
@@ -140,7 +140,7 @@ void flyInit(void){
 
     #if defined (POWER_LED)
         if(POWER_LED != -1){
-            setPinOutput(POWER_LED);
+            gpio_set_pin_output(POWER_LED);
             turn_on_led(POWER_LED);
         }
     #endif

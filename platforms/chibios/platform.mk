@@ -49,6 +49,9 @@ ifeq ($(strip $(MCU)), risc-v)
     else
         STARTUP_MK = $(CHIBIOS)/os/common/startup/$(CHIBIOS_PORT)/compilers/GCC/mk/startup_$(MCU_STARTUP).mk
         PORT_V = $(CHIBIOS)/os/common/ports/$(CHIBIOS_PORT)/compilers/GCC/mk/port.mk
+        ifeq ($(strip $(CHIBIOS_SMP)),TRUE)
+            PORT_V = $(CHIBIOS)/os/common/ports/$(CHIBIOS_PORT)/compilers/GCC/mk/port_rp2.mk
+        endif
         RULESPATH = $(CHIBIOS)/os/common/startup/$(CHIBIOS_PORT)/compilers/GCC
     endif
 else
@@ -76,6 +79,9 @@ else
         ifeq ("$(wildcard $(PORT_V))","")
             PORT_V = $(CHIBIOS)/os/common/ports/ARMCMx/compilers/GCC/mk/port_v$(ARMV)m.mk
         endif
+    endif
+    ifeq ($(strip $(CHIBIOS_SMP)),TRUE)
+        PORT_V := $(CHIBIOS)/os/common/ports/$(CHIBIOS_PORT)/compilers/GCC/mk/port_rp2.mk
     endif
 
     # Rules location. Try a few different locations, for compability with old versions and

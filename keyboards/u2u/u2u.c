@@ -34,3 +34,12 @@ bool backing_store_unlock(void) {
 void keyboard_init_user(void) {
     // init_oled();  // 初始化 OLED
 }
+
+void __attribute__((noreturn)) panic(const char *fmt, ...) {
+    (void)fmt;
+    for (;;) {}
+}
+
+void __attribute__((noreturn)) panic_unsupported(void) {
+    panic("unsupported");
+}

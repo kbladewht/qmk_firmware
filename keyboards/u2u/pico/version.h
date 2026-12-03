@@ -1,0 +1,14 @@
+#pragma once
+
+#ifndef PICO_SDK_VERSION_MAJOR
+#define PICO_SDK_VERSION_MAJOR 2
+#endif
+#ifndef PICO_SDK_VERSION_MINOR
+#define PICO_SDK_VERSION_MINOR 0
+#endif
+#ifndef PICO_SDK_VERSION_REVISION
+#define PICO_SDK_VERSION_REVISION 0
+#endif
+#ifndef PICO_SDK_VERSION_STRING
+#define PICO_SDK_VERSION_STRING "2.0.0"
+#endif

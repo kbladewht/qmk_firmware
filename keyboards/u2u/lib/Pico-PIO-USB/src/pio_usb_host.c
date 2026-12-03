@@ -160,10 +160,10 @@ static void __no_inline_not_in_flash_func(configure_fullspeed_host)(
   usb_tx_configure_pins(pp->pio_usb_tx, pp->sm_tx, port->pin_dp, port->pin_dm);
   pio_sm_exec(pp->pio_usb_tx, pp->sm_tx, pp->tx_reset_instr);
 
-  pio_sm_set_jmp_pin(pp->pio_usb_rx, pp->sm_rx, port->pin_dp);
+  hw_write_masked(&(pp->pio_usb_rx)->sm[pp->sm_rx].execctrl, port->pin_dp << PIO_SM0_EXECCTRL_JMP_PIN_LSB, PIO_SM0_EXECCTRL_JMP_PIN_BITS);
   SM_SET_CLKDIV_MAXSPEED(pp->pio_usb_rx, pp->sm_rx);
 
-  pio_sm_set_jmp_pin(pp->pio_usb_rx, pp->sm_eop, port->pin_dm);
+  hw_write_masked(&(pp->pio_usb_rx)->sm[pp->sm_eop].execctrl, port->pin_dm << PIO_SM0_EXECCTRL_JMP_PIN_LSB, PIO_SM0_EXECCTRL_JMP_PIN_BITS);
   pio_sm_set_in_pins(pp->pio_usb_rx, pp->sm_eop, port->pin_dp);
   SM_SET_CLKDIV(pp->pio_usb_rx, pp->sm_eop, pp->clk_div_fs_rx);
 }
@@ -178,10 +178,10 @@ static void __no_inline_not_in_flash_func(configure_lowspeed_host)(
   usb_tx_configure_pins(pp->pio_usb_tx, pp->sm_tx, port->pin_dp, port->pin_dm);
   pio_sm_exec(pp->pio_usb_tx, pp->sm_tx, pp->tx_reset_instr);
 
-  pio_sm_set_jmp_pin(pp->pio_usb_rx, pp->sm_rx, port->pin_dm);
+  hw_write_masked(&(pp->pio_usb_rx)->sm[pp->sm_rx].execctrl, port->pin_dm << PIO_SM0_EXECCTRL_JMP_PIN_LSB, PIO_SM0_EXECCTRL_JMP_PIN_BITS);
   SM_SET_CLKDIV_MAXSPEED(pp->pio_usb_rx, pp->sm_rx);
 
-  pio_sm_set_jmp_pin(pp->pio_usb_rx, pp->sm_eop, port->pin_dp);
+  hw_write_masked(&(pp->pio_usb_rx)->sm[pp->sm_eop].execctrl, port->pin_dp << PIO_SM0_EXECCTRL_JMP_PIN_LSB, PIO_SM0_EXECCTRL_JMP_PIN_BITS);
   pio_sm_set_in_pins(pp->pio_usb_rx, pp->sm_eop, port->pin_dm);
   SM_SET_CLKDIV(pp->pio_usb_rx, pp->sm_eop, pp->clk_div_ls_rx);
 }

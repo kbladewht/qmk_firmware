@@ -304,8 +304,8 @@ static void __no_inline_not_in_flash_func(initialize_host_programs)(
 
   usb_tx_configure_pins(pp->pio_usb_tx, pp->sm_tx, port->pin_dp, port->pin_dm);
 
-  pio_sm_set_jmp_pin(pp->pio_usb_rx, pp->sm_rx, port->pin_dp);
-  pio_sm_set_jmp_pin(pp->pio_usb_rx, pp->sm_eop, port->pin_dm);
+  hw_write_masked(&(pp->pio_usb_rx)->sm[pp->sm_rx].execctrl, port->pin_dp << PIO_SM0_EXECCTRL_JMP_PIN_LSB, PIO_SM0_EXECCTRL_JMP_PIN_BITS);
+  hw_write_masked(&(pp->pio_usb_rx)->sm[pp->sm_eop].execctrl, port->pin_dm << PIO_SM0_EXECCTRL_JMP_PIN_LSB, PIO_SM0_EXECCTRL_JMP_PIN_BITS);
   pio_sm_set_in_pins(pp->pio_usb_rx, pp->sm_eop, port->pin_dp);
 }
 
@@ -323,10 +323,10 @@ static void configure_tx_channel(uint8_t ch, PIO pio, uint sm) {
 
 static void apply_config(pio_port_t *pp, const pio_usb_configuration_t *c,
                          root_port_t *port) {
-  pp->pio_usb_tx = pio_get_instance(c->pio_tx_num);
+  pp->pio_usb_tx = (c->pio_tx_num == 0 ? pio0 : pio1);
   pp->sm_tx = c->sm_tx;
   pp->tx_ch = c->tx_ch;
-  pp->pio_usb_rx = pio_get_instance(c->pio_rx_num);
+  pp->pio_usb_rx = (c->pio_rx_num == 0 ? pio0 : pio1);
   pp->sm_rx = c->sm_rx;
   pp->sm_eop = c->sm_eop;
   port->pin_dp = c->pin_dp;
@@ -376,7 +376,7 @@ void pio_usb_bus_init(pio_port_t *pp, const pio_usb_configuration_t *c,
                       root_port_t *root) {
   memset(root, 0, sizeof(root_port_t));
 
-  pp->pio_usb_tx = pio_get_instance(c->pio_tx_num);
+  pp->pio_usb_tx = (c->pio_tx_num == 0 ? pio0 : pio1);
   dma_claim_mask(1<<c->tx_ch);
   configure_tx_channel(c->tx_ch, pp->pio_usb_tx, c->sm_tx);
 
