@@ -73,6 +73,7 @@ static uint32_t count22 = 0;
 
 uint32_t    last_trigger_time = 0; // 上次触发的时间
 extern void startKeyTest(void);
+#ifdef START_IO
 void        check_and_trigger_event(void) {
     uint32_t current_time = timer_read(); // 获取当前时间
 
@@ -87,6 +88,7 @@ void        check_and_trigger_event(void) {
         }
     }
 }
+#endif
 extern void     writeHighPinInOD(pin_t pin);
 extern uint32_t testCount;
 extern void     start_trigger(bool pressDown);

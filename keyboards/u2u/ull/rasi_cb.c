@@ -35,14 +35,20 @@ void start_trigger(bool pressDown) {
     start_time = timer_read();
     end_time = timer_read();
 
+#ifdef CONTROL_3157_IO
     gpio_set_pin_output_push_pull(CONTROL_3157_IO);
+#endif
     gpio_set_pin_output_push_pull(KB_TEST_LED);
     if(pressDown){
+#ifdef CONTROL_3157_IO
         gpio_write_pin_high(CONTROL_3157_IO);
+#endif
         gpio_write_pin_high(KB_TEST_LED);
         printf("Simulate Key down ,gpio is high \n");
     }else{
+#ifdef CONTROL_3157_IO
         gpio_write_pin_low(CONTROL_3157_IO);
+#endif
         gpio_write_pin_low(KB_TEST_LED);
         printf("Simulate Key up ,gpio is low.... \n");
     }
@@ -139,9 +145,11 @@ void startKeyTest(void){
     startFlag = true;
     testCount = 0;
     current_index=0;
+#ifdef CONTROL_3157_IO
      gpio_set_pin_output_push_pull(CONTROL_3157_IO);
-     gpio_set_pin_output_push_pull(KB_TEST_LED);
      gpio_write_pin_high(CONTROL_3157_IO);
+#endif
+     gpio_set_pin_output_push_pull(KB_TEST_LED);
      gpio_write_pin_high(KB_TEST_LED);
      printf("startFlag*************** is %d\n", startFlag);
 }
@@ -184,12 +192,14 @@ void keyboard_report_parser_raw(hid_report_member_t const *member, uint8_t const
             start_trigger(false);
         }
     }else{
+#ifdef CONTROL_3157_IO
         bool pin_state = gpio_read_pin(CONTROL_3157_IO);
         if(pin_state){
             uprintf("Testing is done put press up to release keyboard..\n");
             gpio_write_pin_low(CONTROL_3157_IO);
             gpio_write_pin_low(KB_TEST_LED);
         }
+#endif
 
         //打印统计信息
         print_array();

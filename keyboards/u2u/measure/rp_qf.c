@@ -120,9 +120,11 @@ void mr_callback(uint gpio, uint32_t events) {
 
 void board_init(void) {
 
+#ifdef START_IO
     // enableLineEvent_FallingEdge(START_IO, mr_callback);
     //默认开启上拉模式, 一旦检测到下降沿, 就会触发测试,这个会检测button
     writeHighPinInOD(START_IO);
+#endif
 
 }
 
