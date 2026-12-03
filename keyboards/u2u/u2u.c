@@ -9,6 +9,7 @@
 // #include "oled_driver.h"
 
 void keyboard_pre_init_kb(void) {
+    set_sys_clock_khz(120000, true);
     keyboard_pre_init_user();
 }
 
