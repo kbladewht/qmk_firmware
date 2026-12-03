@@ -13,19 +13,24 @@ ifneq ($(filter vendor,$(strip $(WS2812_DRIVER)) $(strip $(SERIAL_DRIVER)) $(str
 endif
 
 #
-# Startup (CRT0) configuration: single core on both architectures.
+# Startup (CRT0) configuration: single core by default on both architectures.
+# Keyboards can set CRT0_EXTRA_CORES_NUMBER=1 to start core1.
 ##############################################################################
+ifeq ($(strip $(CRT0_EXTRA_CORES_NUMBER)),)
+    CRT0_EXTRA_CORES_NUMBER = 0
+endif
+
 ifeq ($(strip $(MCU)), risc-v)
     # Hazard3 mode: no FPU. The RISCV-HAZARD3 rules.mk (unused by QMK)
     # force-defines RISCV_USE_FPU=FALSE for C and assembly -- replicate that
     # here.
-    ADEFS    += -DCRT0_EXTRA_CORES_NUMBER=0 \
+    ADEFS    += -DCRT0_EXTRA_CORES_NUMBER=$(CRT0_EXTRA_CORES_NUMBER) \
                 -DRISCV_USE_FPU=FALSE
     OPT_DEFS += -DRISCV_USE_FPU=FALSE
 else
     # Cortex-M33 mode: point VTOR at our vector table.
     ADEFS += -DCRT0_VTOR_INIT=1 \
-             -DCRT0_EXTRA_CORES_NUMBER=0
+             -DCRT0_EXTRA_CORES_NUMBER=$(CRT0_EXTRA_CORES_NUMBER)
 endif
 
 CFLAGS += -DNDEBUG
