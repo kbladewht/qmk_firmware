@@ -434,6 +434,15 @@ ifeq ($(strip $(MCU)), risc-v)
             $(call CATASTROPHIC_ERROR,Incompatible toolchain,No compatible RISC-V toolchain found. Can't work out correct architecture.)
         endif
     endif
+
+    # The QMK RISC-V toolchain ships GCC 15 with binutils 2.43.1. With Zcmp
+    # enabled GCC emits cm.mva01s/cm.mvsa01, which that assembler cannot parse.
+    # Keep Zcmp for ChibiOS assembly (cm.push/cm.popret) and linking, but
+    # compile C/C++ without it until the toolchain is updated.
+    MCUFLAGS_C = $(MCUFLAGS)
+    ifeq ($(strip $(CHIBIOS_PORT)), RISCV-HAZARD3)
+        MCUFLAGS_C := $(filter-out -msave-restore,$(subst _zcmp,,$(MCUFLAGS)))
+    endif
 else
     # ARM toolchain specific configuration
     TOOLCHAIN ?= arm-none-eabi-

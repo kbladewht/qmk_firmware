@@ -2,6 +2,11 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #pragma once
 
+// To compile the ChibiOS syscall stubs with picolibc the _reent struct has to be defined.
+#if !defined(_FROM_ASM_) && defined(USE_PICOLIBC)
+struct _reent;
+#endif
+
 // Single-core operation on both the Cortex-M33 and Hazard3 RISC-V ports.
 #define CH_CFG_SMP_MODE                     FALSE
 #define CH_CFG_ST_RESOLUTION                32
