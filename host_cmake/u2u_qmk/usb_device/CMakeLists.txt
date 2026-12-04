@@ -12,8 +12,6 @@ set(qmk_core_objects
   "${qmk_object_dir}/build_out/qmk_core0/obj_u2u_ull_v17_core0test/src/default_keyboard.o"
   "${qmk_object_dir}/eeprom_driver.o"
   "${qmk_object_dir}/nvm_eeconfig.o"
-  "${qmk_object_dir}/nvm_dynamic_keymap.o"
-  "${qmk_object_dir}/nvm_via.o"
   "${qmk_object_dir}/platforms/suspend.o"
   "${qmk_object_dir}/protocol/host.o"
   "${qmk_object_dir}/protocol/report.o"
@@ -39,17 +37,22 @@ set(qmk_core_objects
   "${qmk_object_dir}/quantum/mousekey.o"
   "${qmk_object_dir}/quantum/pointing_device/pointing_device.o"
   "${qmk_object_dir}/quantum/pointing_device/pointing_device_auto_mouse.o"
-  "${qmk_object_dir}/quantum/raw_hid.o"
+  "${qmk_object_dir}/quantum/bootmagic/bootmagic.o"
   "${qmk_object_dir}/quantum/process_keycode/process_default_layer.o"
   "${qmk_object_dir}/quantum/process_keycode/process_grave_esc.o"
   "${qmk_object_dir}/quantum/process_keycode/process_magic.o"
   "${qmk_object_dir}/quantum/process_keycode/process_oneshot.o"
   "${qmk_object_dir}/quantum/process_keycode/process_quantum.o"
   "${qmk_object_dir}/quantum/process_keycode/process_space_cadet.o"
+  "${qmk_object_dir}/quantum/process_keycode/process_tri_layer.o"
   "${qmk_object_dir}/quantum/quantum.o"
   "${qmk_object_dir}/quantum/send_string/send_string.o"
   "${qmk_object_dir}/quantum/sync_timer.o"
+  "${qmk_object_dir}/quantum/tri_layer.o"
   "${qmk_object_dir}/quantum/via.o"
+  "${qmk_object_dir}/quantum/nvm/eeprom/nvm_dynamic_keymap.o"
+  "${qmk_object_dir}/quantum/nvm/eeprom/nvm_via.o"
+  "${qmk_object_dir}/raw_hid.o"
 )
 
 foreach(qmk_object IN LISTS qmk_core_objects)
@@ -93,7 +96,7 @@ target_include_directories(${target_name} PRIVATE
   "${repo_root}/keyboards/u2u/ull/v17"
   "${repo_root}/keyboards/u2u/ull/v17/keymaps/core0test"
 )
-target_link_libraries(${target_name} PRIVATE pico_stdlib pico_flash pico_pio_usb hardware_pio tinyusb_device tinyusb_host)
+target_link_libraries(${target_name} PRIVATE pico_stdlib pico_flash hardware_flash pico_pio_usb hardware_pio tinyusb_device tinyusb_host)
 
 # QMK's objects use short wchar_t; that type does not cross the Pico/QMK API boundary.
 target_link_options(${target_name} PRIVATE -Wl,--no-wchar-size-warning -Xlinker --print-memory-usage)

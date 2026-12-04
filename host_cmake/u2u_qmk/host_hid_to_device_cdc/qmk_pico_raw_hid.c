@@ -12,11 +12,13 @@
 static uint8_t report_queue[VIA_RAW_HID_QUEUE_SIZE][VIA_RAW_HID_REPORT_SIZE];
 static uint8_t queue_head;
 static uint8_t queue_count;
+static uint32_t dropped_reports;
 
 void host_set_driver(host_driver_t *driver);
 
 static void send_raw_hid(uint8_t *data, uint8_t length) {
   if (length != VIA_RAW_HID_REPORT_SIZE || queue_count == VIA_RAW_HID_QUEUE_SIZE) {
+    dropped_reports++;
     return;
   }
 
@@ -43,4 +45,8 @@ void qmk_pico_raw_hid_task(void) {
     queue_head = (uint8_t)((queue_head + 1) % VIA_RAW_HID_QUEUE_SIZE);
     queue_count--;
   }
+}
+
+uint32_t qmk_pico_raw_hid_dropped_reports(void) {
+  return dropped_reports;
 }

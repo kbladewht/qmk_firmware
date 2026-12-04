@@ -49,6 +49,7 @@
 void qmk_pico_core_init(void);
 void qmk_pico_core_task(void);
 void qmk_pico_raw_hid_task(void);
+uint32_t qmk_pico_raw_hid_dropped_reports(void);
 void qmk_pico_flash_eeprom_task(void);
 bool qmk_pico_flash_eeprom_take_error(int *error_code);
 void raw_hid_receive(uint8_t *data, uint8_t length);
@@ -174,6 +175,8 @@ void core1_main() {
 
 // core0: handle device events
 int main(void) {
+  static uint32_t reported_raw_hid_dropped_reports;
+
   // default 125MHz is not appropreate. Sysclock should be multiple of 12MHz.
   set_sys_clock_khz(120000, true);
   if (!flash_safe_execute_core_init()) {
@@ -197,6 +200,16 @@ int main(void) {
     qmk_pico_raw_hid_task();
     qmk_pico_flash_eeprom_task();
     if (tud_cdc_n_ready(0)) {
+      uint32_t const dropped_reports = qmk_pico_raw_hid_dropped_reports();
+      if (dropped_reports != reported_raw_hid_dropped_reports) {
+        char message[64];
+        int const length = snprintf(message, sizeof(message),
+                                    "[VIA] Raw HID reports dropped: %lu\r\n",
+                                    (unsigned long)dropped_reports);
+        if (length > 0) tud_cdc_write(message, (uint32_t) length);
+        reported_raw_hid_dropped_reports = dropped_reports;
+      }
+
       int error_code;
       if (qmk_pico_flash_eeprom_take_error(&error_code)) {
         char message[64];
