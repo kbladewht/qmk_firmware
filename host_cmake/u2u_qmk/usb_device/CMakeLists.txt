@@ -86,7 +86,10 @@ set_source_files_properties("${host_source_dir}/qmk_pico_raw_hid.c" PROPERTIES
   COMPILE_DEFINITIONS RAW_ENABLE
 )
 
-target_compile_definitions(${target_name} PRIVATE PIO_USB_USE_TINYUSB)
+target_compile_definitions(${target_name} PRIVATE
+  PIO_USB_USE_TINYUSB
+  PICO_FLASH_APP_SIZE_BYTES=${PICO_FLASH_APP_SIZE_BYTES}
+)
 target_include_directories(${target_name} PRIVATE
   "${host_source_dir}"
   "${repo_root}"

@@ -11,6 +11,7 @@
 #include "pico/time.h"
 
 #define EEPROM_DATA_SIZE 20480u
+#define PICO_FLASH_TOTAL_SIZE_BYTES (4u * 1024u * 1024u)
 #define FLASH_STORAGE_SIZE (256u * 1024u)
 #define FLASH_SLOT_SECTORS 6u
 #define FLASH_SLOT_SIZE (FLASH_SECTOR_SIZE * FLASH_SLOT_SECTORS)
@@ -18,6 +19,7 @@
 #define FLASH_STORAGE_MAGIC 0x564D4B51u
 #define FLASH_STORAGE_VERSION 1u
 #define FLASH_WRITE_DELAY_US 500000u
+#define FLASH_OPERATION_INTERVAL_US 2000u
 #define FLASH_RETRY_DELAY_US 2000000u
 #define FLASH_OPERATION_TIMEOUT_MS 1000u
 
@@ -33,6 +35,17 @@ typedef struct __attribute__((packed)) {
   uint32_t crc32;
 } flash_record_header_t;
 
+typedef enum {
+  FLASH_OPERATION_ERASE,
+  FLASH_OPERATION_PROGRAM,
+} flash_operation_type_t;
+
+typedef struct {
+  flash_operation_type_t type;
+  uint32_t offset;
+  const uint8_t *data;
+} flash_operation_t;
+
 _Static_assert(sizeof(flash_record_header_t) == 16, "Unexpected flash record header size");
 _Static_assert(FLASH_STORAGE_SIZE % FLASH_SECTOR_SIZE == 0, "Flash storage must be sector-aligned");
 _Static_assert(FLASH_RECORD_PROGRAM_SIZE <= FLASH_SLOT_SIZE, "EEPROM snapshot does not fit in a flash slot");
@@ -42,16 +55,32 @@ _Static_assert(FLASH_SLOT_COUNT > 1, "Flash storage must contain multiple snapsh
 #    error PICO_FLASH_SIZE_BYTES must describe the physical flash capacity
 #endif
 
-#if PICO_FLASH_SIZE_BYTES <= FLASH_STORAGE_SIZE
-#    error Reserved VIA EEPROM region exceeds physical flash capacity
+#if !defined(PICO_FLASH_APP_SIZE_BYTES)
+#    error PICO_FLASH_APP_SIZE_BYTES must match the linker flash region
 #endif
+
+#if PICO_FLASH_SIZE_BYTES < PICO_FLASH_TOTAL_SIZE_BYTES
+#    error Physical flash is smaller than the configured RP2350 flash capacity
+#endif
+
+#if PICO_FLASH_APP_SIZE_BYTES != (PICO_FLASH_TOTAL_SIZE_BYTES - FLASH_STORAGE_SIZE)
+#    error Linker flash region overlaps the reserved VIA EEPROM region
+#endif
+
+_Static_assert(PICO_FLASH_APP_SIZE_BYTES % FLASH_SECTOR_SIZE == 0,
+               "Application flash region must be sector-aligned");
 
 static uint8_t eeprom_cache[EEPROM_DATA_SIZE];
 static uint8_t flash_record[FLASH_RECORD_PROGRAM_SIZE] __attribute__((aligned(4)));
 static uint8_t current_slot = UINT8_MAX;
 static uint32_t current_generation;
+static uint8_t target_slot;
+static uint8_t erase_sector;
+static uint16_t program_page;
 static uint64_t dirty_since_us;
 static uint64_t retry_after_us;
+static uint64_t next_operation_us;
+static bool snapshot_active;
 static bool dirty;
 static bool error_pending;
 static int pending_error_code;
@@ -73,23 +102,12 @@ static bool generation_is_newer(uint32_t candidate, uint32_t current) {
 }
 
 static uint32_t slot_flash_offset(uint8_t slot) {
-  return (PICO_FLASH_SIZE_BYTES - FLASH_STORAGE_SIZE) + ((uint32_t)slot * FLASH_SLOT_SIZE);
+  return PICO_FLASH_APP_SIZE_BYTES + ((uint32_t)slot * FLASH_SLOT_SIZE);
 }
 
-static void report_error(int error_code) {
-  pending_error_code = error_code;
-  error_pending = true;
-}
-
-void eeprom_driver_init(void) {
-  memset(eeprom_cache, 0xFF, sizeof(eeprom_cache));
-  current_slot = UINT8_MAX;
-  current_generation = 0;
-  dirty = false;
-  error_pending = false;
-
+static void load_flash_slots(uint32_t storage_offset) {
   for (uint8_t slot = 0; slot < FLASH_SLOT_COUNT; slot++) {
-    uint32_t const offset = slot_flash_offset(slot);
+    uint32_t const offset = storage_offset + ((uint32_t)slot * FLASH_SLOT_SIZE);
     uint8_t const *const flash_data = (uint8_t const *)(XIP_BASE + offset);
     flash_record_header_t header;
     memcpy(&header, flash_data, sizeof(header));
@@ -107,6 +125,24 @@ void eeprom_driver_init(void) {
       current_slot = slot;
       current_generation = header.generation;
     }
+  }
+}
+
+static void report_error(int error_code) {
+  pending_error_code = error_code;
+  error_pending = true;
+}
+
+void eeprom_driver_init(void) {
+  memset(eeprom_cache, 0xFF, sizeof(eeprom_cache));
+  current_slot = UINT8_MAX;
+  current_generation = 0;
+  dirty = false;
+  error_pending = false;
+
+  load_flash_slots(PICO_FLASH_APP_SIZE_BYTES);
+  if (current_slot == UINT8_MAX) {
+    load_flash_slots(PICO_FLASH_APP_SIZE_BYTES - FLASH_STORAGE_SIZE);
   }
 }
 
@@ -153,47 +189,99 @@ void eeprom_write_block(const void *buffer, void *address, size_t length) {
   }
 }
 
-static void __not_in_flash_func(write_flash_snapshot)(void *param) {
-  uint32_t const offset = *(uint32_t *)param;
-  flash_range_erase(offset, FLASH_SLOT_SIZE);
-  flash_range_program(offset, flash_record, sizeof(flash_record));
+static void __not_in_flash_func(perform_flash_operation)(void *param) {
+  flash_operation_t const *operation = param;
+  if (operation->type == FLASH_OPERATION_ERASE) {
+    flash_range_erase(operation->offset, FLASH_SECTOR_SIZE);
+  } else {
+    flash_range_program(operation->offset, operation->data, FLASH_PAGE_SIZE);
+  }
 }
 
 void qmk_pico_flash_eeprom_task(void) {
   uint64_t const now = time_us_64();
-  if (!dirty || now - dirty_since_us < FLASH_WRITE_DELAY_US || now < retry_after_us) {
+  if (!dirty || now < retry_after_us) {
     return;
   }
 
-  uint8_t const target_slot = current_slot == UINT8_MAX
-                                  ? 0
-                                  : (uint8_t)((current_slot + 1u) % FLASH_SLOT_COUNT);
-  uint32_t const next_generation = current_generation + 1u;
-  memset(flash_record, 0xFF, sizeof(flash_record));
+  if (!snapshot_active) {
+    if (now - dirty_since_us < FLASH_WRITE_DELAY_US) {
+      return;
+    }
 
-  flash_record_header_t header = {
-    .magic = FLASH_STORAGE_MAGIC,
-    .generation = next_generation,
-    .data_size = EEPROM_DATA_SIZE,
-    .version = FLASH_STORAGE_VERSION,
-    .crc32 = crc32(eeprom_cache, sizeof(eeprom_cache)),
-  };
-  memcpy(flash_record, &header, sizeof(header));
-  memcpy(flash_record + sizeof(header), eeprom_cache, sizeof(eeprom_cache));
+    target_slot = current_slot == UINT8_MAX
+                      ? 0
+                      : (uint8_t)((current_slot + 1u) % FLASH_SLOT_COUNT);
+    uint32_t const next_generation = current_generation + 1u;
+    memset(flash_record, 0xFF, sizeof(flash_record));
 
-  uint32_t const offset = slot_flash_offset(target_slot);
-  int const result = flash_safe_execute(write_flash_snapshot, &offset,
+    flash_record_header_t header = {
+      .magic = FLASH_STORAGE_MAGIC,
+      .generation = next_generation,
+      .data_size = EEPROM_DATA_SIZE,
+      .version = FLASH_STORAGE_VERSION,
+      .crc32 = crc32(eeprom_cache, sizeof(eeprom_cache)),
+    };
+    memcpy(flash_record, &header, sizeof(header));
+    memcpy(flash_record + sizeof(header), eeprom_cache, sizeof(eeprom_cache));
+    erase_sector = 0;
+    program_page = 0;
+    snapshot_active = true;
+  }
+
+  if (now < next_operation_us) {
+    return;
+  }
+
+  flash_operation_t operation;
+  if (erase_sector < FLASH_SLOT_SECTORS) {
+    operation.type = FLASH_OPERATION_ERASE;
+    operation.offset = slot_flash_offset(target_slot) +
+                       ((uint32_t)erase_sector * FLASH_SECTOR_SIZE);
+    operation.data = NULL;
+  } else if (program_page < (FLASH_RECORD_PROGRAM_SIZE / FLASH_PAGE_SIZE)) {
+    operation.type = FLASH_OPERATION_PROGRAM;
+    operation.offset = slot_flash_offset(target_slot) +
+                       ((uint32_t)program_page * FLASH_PAGE_SIZE);
+    operation.data = flash_record + ((uint32_t)program_page * FLASH_PAGE_SIZE);
+  } else {
+    uint32_t const next_generation = current_generation + 1u;
+    uint8_t const *const stored = (uint8_t const *)(XIP_BASE + slot_flash_offset(target_slot));
+    if (memcmp(stored, flash_record, sizeof(flash_record)) != 0) {
+      report_error(PICO_ERROR_IO);
+      snapshot_active = false;
+      retry_after_us = now + FLASH_RETRY_DELAY_US;
+      return;
+    }
+
+    current_slot = target_slot;
+    current_generation = next_generation;
+    snapshot_active = false;
+    retry_after_us = 0;
+    if (memcmp(eeprom_cache, flash_record + sizeof(flash_record_header_t),
+               sizeof(eeprom_cache)) == 0) {
+      dirty = false;
+    } else {
+      dirty_since_us = now;
+    }
+    return;
+  }
+
+  int const result = flash_safe_execute(perform_flash_operation, &operation,
                                         FLASH_OPERATION_TIMEOUT_MS);
   if (result != PICO_OK) {
     report_error(result);
+    snapshot_active = false;
     retry_after_us = time_us_64() + FLASH_RETRY_DELAY_US;
     return;
   }
 
-  current_slot = target_slot;
-  current_generation = next_generation;
-  dirty = false;
-  retry_after_us = 0;
+  if (operation.type == FLASH_OPERATION_ERASE) {
+    erase_sector++;
+  } else {
+    program_page++;
+  }
+  next_operation_us = time_us_64() + FLASH_OPERATION_INTERVAL_US;
 }
 
 bool qmk_pico_flash_eeprom_take_error(int *error_code) {

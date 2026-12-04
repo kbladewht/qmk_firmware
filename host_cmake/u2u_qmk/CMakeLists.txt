@@ -11,6 +11,7 @@ project(pio_usb)
 
 # Keep the final 256 KiB for the wear-levelled VIA EEPROM snapshots.
 set(PICO_FLASH_SIZE_BYTES "4 * 1024 * 1024 - 256 * 1024")
+set(PICO_FLASH_APP_SIZE_BYTES 0x3C0000)
 
 pico_sdk_init()
 
