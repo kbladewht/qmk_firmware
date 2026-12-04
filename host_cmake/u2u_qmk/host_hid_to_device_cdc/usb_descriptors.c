@@ -79,9 +79,31 @@ uint8_t const desc_hid_keyboard_report[] =
   TUD_HID_REPORT_DESC_KEYBOARD()
 };
 
+uint8_t const desc_hid_raw_report[] =
+{
+  0x06, 0x60, 0xFF,       // Usage Page (Vendor Defined 0xFF60)
+  0x09, 0x61,             // Usage (0x61)
+  0xA1, 0x01,             // Collection (Application)
+  0x09, 0x62,             // Usage (Input)
+  0x15, 0x00,             // Logical Minimum (0)
+  0x26, 0xFF, 0x00,       // Logical Maximum (255)
+  0x75, 0x08,             // Report Size (8)
+  0x95, 0x20,             // Report Count (32)
+  0x81, 0x02,             // Input (Data, Variable, Absolute)
+  0x09, 0x63,             // Usage (Output)
+  0x15, 0x00,             // Logical Minimum (0)
+  0x26, 0xFF, 0x00,       // Logical Maximum (255)
+  0x75, 0x08,             // Report Size (8)
+  0x95, 0x20,             // Report Count (32)
+  0x91, 0x02,             // Output (Data, Variable, Absolute)
+  0xC0                    // End Collection
+};
+
 uint8_t const * tud_hid_descriptor_report_cb(uint8_t instance)
 {
-  return instance == 0 ? desc_hid_keyboard_report : NULL;
+  if (instance == 0) return desc_hid_keyboard_report;
+  if (instance == 1) return desc_hid_raw_report;
+  return NULL;
 }
 
 //--------------------------------------------------------------------+
@@ -93,6 +115,7 @@ enum
   ITF_NUM_CDC = 0,
   ITF_NUM_CDC_DATA,
   ITF_NUM_HID,
+  ITF_NUM_HID_RAW,
   ITF_NUM_TOTAL
 };
 
@@ -100,8 +123,10 @@ enum
 #define EPNUM_CDC_OUT     0x02
 #define EPNUM_CDC_IN      0x82
 #define EPNUM_HID         0x83
+#define EPNUM_HID_RAW_OUT 0x04
+#define EPNUM_HID_RAW_IN  0x84
 
-#define CONFIG_TOTAL_LEN    (TUD_CONFIG_DESC_LEN + TUD_CDC_DESC_LEN + TUD_HID_DESC_LEN)
+#define CONFIG_TOTAL_LEN    (TUD_CONFIG_DESC_LEN + TUD_CDC_DESC_LEN + TUD_HID_DESC_LEN + TUD_HID_INOUT_DESC_LEN)
 
 // full speed configuration
 uint8_t const desc_fs_configuration[] =
@@ -114,6 +139,9 @@ uint8_t const desc_fs_configuration[] =
   TUD_HID_DESCRIPTOR(ITF_NUM_HID, 5, HID_ITF_PROTOCOL_KEYBOARD,
                      sizeof(desc_hid_keyboard_report), EPNUM_HID,
                      CFG_TUD_HID_EP_BUFSIZE, 10),
+  TUD_HID_INOUT_DESCRIPTOR(ITF_NUM_HID_RAW, 6, HID_ITF_PROTOCOL_NONE,
+                           sizeof(desc_hid_raw_report), EPNUM_HID_RAW_OUT,
+                           EPNUM_HID_RAW_IN, CFG_TUD_HID_EP_BUFSIZE, 1),
 };
 
 // Invoked when received GET CONFIGURATION DESCRIPTOR
@@ -138,6 +166,7 @@ char const* string_desc_arr [] =
   "123456789012",                // 3: Serials, should use chip ID
   "TinyUSB CDC",                 // 4: CDC Interface
   "TinyUSB HID Keyboard",        // 5: HID Interface
+  "QMK VIA Raw HID",             // 6: VIA Raw HID Interface
 };
 
 static uint16_t _desc_str[32];

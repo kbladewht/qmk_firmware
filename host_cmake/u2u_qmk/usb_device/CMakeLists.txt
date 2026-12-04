@@ -11,8 +11,9 @@ set(ws2812_pio "${CMAKE_CURRENT_LIST_DIR}/../ws2812.pio")
 set(qmk_core_objects
   "${qmk_object_dir}/build_out/qmk_core0/obj_u2u_ull_v17_core0test/src/default_keyboard.o"
   "${qmk_object_dir}/eeprom_driver.o"
-  "${qmk_object_dir}/eeprom_transient.o"
   "${qmk_object_dir}/nvm_eeconfig.o"
+  "${qmk_object_dir}/nvm_dynamic_keymap.o"
+  "${qmk_object_dir}/nvm_via.o"
   "${qmk_object_dir}/platforms/suspend.o"
   "${qmk_object_dir}/protocol/host.o"
   "${qmk_object_dir}/protocol/report.o"
@@ -24,6 +25,7 @@ set(qmk_core_objects
   "${qmk_object_dir}/quantum/action_util.o"
   "${qmk_object_dir}/quantum/bitwise.o"
   "${qmk_object_dir}/quantum/debounce/sym_defer_g.o"
+  "${qmk_object_dir}/quantum/dynamic_keymap.o"
   "${qmk_object_dir}/quantum/eeconfig.o"
   "${qmk_object_dir}/quantum/keyboard.o"
   "${qmk_object_dir}/quantum/keycode_config.o"
@@ -37,6 +39,7 @@ set(qmk_core_objects
   "${qmk_object_dir}/quantum/mousekey.o"
   "${qmk_object_dir}/quantum/pointing_device/pointing_device.o"
   "${qmk_object_dir}/quantum/pointing_device/pointing_device_auto_mouse.o"
+  "${qmk_object_dir}/quantum/raw_hid.o"
   "${qmk_object_dir}/quantum/process_keycode/process_default_layer.o"
   "${qmk_object_dir}/quantum/process_keycode/process_grave_esc.o"
   "${qmk_object_dir}/quantum/process_keycode/process_magic.o"
@@ -46,6 +49,7 @@ set(qmk_core_objects
   "${qmk_object_dir}/quantum/quantum.o"
   "${qmk_object_dir}/quantum/send_string/send_string.o"
   "${qmk_object_dir}/quantum/sync_timer.o"
+  "${qmk_object_dir}/quantum/via.o"
 )
 
 foreach(qmk_object IN LISTS qmk_core_objects)
@@ -58,6 +62,8 @@ endforeach()
 target_sources(${target_name} PRIVATE
   "${host_source_dir}/host_hid_to_device_cdc.c"
   "${host_source_dir}/qmk_pico_core.c"
+  "${host_source_dir}/qmk_pico_raw_hid.c"
+  "${host_source_dir}/qmk_pico_flash_eeprom.c"
   "${host_source_dir}/qmk_pico_platform.c"
   "${host_source_dir}/joystick_hid.c"
   "${host_source_dir}/rgb_led.c"
@@ -73,10 +79,19 @@ pico_generate_pio_header(${target_name} "${ws2812_pio}")
 set_source_files_properties("${pio_usb_hcd}" PROPERTIES
   COMPILE_OPTIONS "-include;${host_source_dir}/pio_usb_host_compat.h"
 )
+set_source_files_properties("${host_source_dir}/qmk_pico_raw_hid.c" PROPERTIES
+  COMPILE_DEFINITIONS RAW_ENABLE
+)
 
 target_compile_definitions(${target_name} PRIVATE PIO_USB_USE_TINYUSB)
 target_include_directories(${target_name} PRIVATE
   "${host_source_dir}"
+  "${repo_root}"
+  "${repo_root}/tmk_core/protocol"
+  "${repo_root}/tmk_core/common"
+  "${repo_root}/quantum"
+  "${repo_root}/keyboards/u2u/ull/v17"
+  "${repo_root}/keyboards/u2u/ull/v17/keymaps/core0test"
 )
 target_link_libraries(${target_name} PRIVATE pico_stdlib pico_flash pico_pio_usb hardware_pio tinyusb_device tinyusb_host)
 

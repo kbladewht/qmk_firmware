@@ -48,6 +48,10 @@
 
 void qmk_pico_core_init(void);
 void qmk_pico_core_task(void);
+void qmk_pico_raw_hid_task(void);
+void qmk_pico_flash_eeprom_task(void);
+bool qmk_pico_flash_eeprom_take_error(int *error_code);
+void raw_hid_receive(uint8_t *data, uint8_t length);
 
 //--------------------------------------------------------------------+
 // MACRO CONSTANT TYPEDEF PROTYPES
@@ -81,7 +85,9 @@ static volatile uint8_t pio_usb_last_event_rhport;
 
 // core1: handle host events
 void core1_main() {
-  flash_safe_execute_core_init();
+  if (!flash_safe_execute_core_init()) {
+    panic("Flash safety init failed on core1");
+  }
   sleep_ms(10);
 
   // Use tuh_configure() to pass pio configuration to the host stack
@@ -170,7 +176,9 @@ void core1_main() {
 int main(void) {
   // default 125MHz is not appropreate. Sysclock should be multiple of 12MHz.
   set_sys_clock_khz(120000, true);
-  flash_safe_execute_core_init();
+  if (!flash_safe_execute_core_init()) {
+    panic("Flash safety init failed on core0");
+  }
 
   rgb_led_init();
 
@@ -186,6 +194,18 @@ int main(void) {
   while (true) {
     tud_task(); // tinyusb device task
     qmk_pico_core_task();
+    qmk_pico_raw_hid_task();
+    qmk_pico_flash_eeprom_task();
+    if (tud_cdc_n_ready(0)) {
+      int error_code;
+      if (qmk_pico_flash_eeprom_take_error(&error_code)) {
+        char message[64];
+        int const length = snprintf(message, sizeof(message),
+                                    "[VIA] EEPROM flash error: %d\r\n",
+                                    error_code);
+        if (length > 0) tud_cdc_write(message, (uint32_t) length);
+      }
+    }
     rgb_led_task();
     tud_cdc_write_flush();
   }
@@ -221,11 +241,14 @@ void tud_hid_set_report_cb(uint8_t instance, uint8_t report_id,
                            hid_report_type_t report_type, uint8_t const* buffer,
                            uint16_t bufsize)
 {
-  (void) instance;
-  (void) report_id;
-  (void) report_type;
-  (void) buffer;
-  (void) bufsize;
+  if (instance != 1 || report_id != 0 ||
+      report_type != HID_REPORT_TYPE_OUTPUT || bufsize != 32) {
+    return;
+  }
+
+  uint8_t raw_report[32];
+  memcpy(raw_report, buffer, sizeof(raw_report));
+  raw_hid_receive(raw_report, sizeof(raw_report));
 }
 
 //--------------------------------------------------------------------+

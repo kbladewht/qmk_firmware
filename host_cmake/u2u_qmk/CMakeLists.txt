@@ -9,6 +9,9 @@ include("$ENV{PICO_SDK_PATH}/external/pico_sdk_import.cmake")
 
 project(pio_usb)
 
+# Keep the final 256 KiB for the wear-levelled VIA EEPROM snapshots.
+set(PICO_FLASH_SIZE_BYTES "4 * 1024 * 1024 - 256 * 1024")
+
 pico_sdk_init()
 
 set(PICO_PIO_USB_DIR "${CMAKE_CURRENT_LIST_DIR}/pico_pio_usb")
