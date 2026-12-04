@@ -1,7 +1,0 @@
-D:/project/GitHub/qmk_firmware2350github/.build_qmk_cmake_host/pioasm/CMakeFiles/pioasm.dir
-D:/project/GitHub/qmk_firmware2350github/.build_qmk_cmake_host/pioasm/CMakeFiles/edit_cache.dir
-D:/project/GitHub/qmk_firmware2350github/.build_qmk_cmake_host/pioasm/CMakeFiles/rebuild_cache.dir
-D:/project/GitHub/qmk_firmware2350github/.build_qmk_cmake_host/pioasm/CMakeFiles/list_install_components.dir
-D:/project/GitHub/qmk_firmware2350github/.build_qmk_cmake_host/pioasm/CMakeFiles/install.dir
-D:/project/GitHub/qmk_firmware2350github/.build_qmk_cmake_host/pioasm/CMakeFiles/install/local.dir
-D:/project/GitHub/qmk_firmware2350github/.build_qmk_cmake_host/pioasm/CMakeFiles/install/strip.dir
