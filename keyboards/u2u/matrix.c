@@ -109,11 +109,55 @@ static bool send_led_report(uint8_t* leds) {
 
 static volatile bool set_protocol_complete = false;
 void                 tuh_hid_set_protocol_complete_cb(uint8_t dev_addr, uint8_t instance, uint8_t protocol) {
+    (void)dev_addr;
+    (void)instance;
+    (void)protocol;
     set_protocol_complete = true;
 }
 
+static const char* u2u_hid_protocol_name(uint8_t itf_protocol) {
+    switch (itf_protocol) {
+        case HID_ITF_PROTOCOL_KEYBOARD:
+            return "Keyboard";
+        case HID_ITF_PROTOCOL_MOUSE:
+            return "Mouse";
+        default:
+            return "None";
+    }
+}
+
+static bool u2u_hid_should_receive(uint8_t itf_protocol) {
+    return itf_protocol == HID_ITF_PROTOCOL_KEYBOARD ||
+           itf_protocol == HID_ITF_PROTOCOL_MOUSE ||
+           itf_protocol == HID_ITF_PROTOCOL_NONE;
+}
+
+static void u2u_hid_queue_report(uint8_t dev_addr, uint8_t instance, uint8_t const* report, uint16_t len) {
+    if (len == 0) {
+        return;
+    }
+
+    if (len > sizeof(hid_report_buffer)) {
+        len = sizeof(hid_report_buffer);
+    }
+
+    int cnt = 0;
+    while (hid_report_size > 0 && cnt++ < 50000) {
+        busy_wait_us(1);
+    }
+
+    hid_instance = (dev_addr * 16) + instance;
+    memcpy(hid_report_buffer, report, len);
+    __compiler_memory_barrier();
+    // hid_report_size is used as trigger of report parser
+    hid_report_size = len;
+}
+
 void tuh_mount_cb(uint8_t dev_addr) {
-    xprintf("USB tuh_mount_cb is called:%d\n", dev_addr);
+    uint16_t vid = 0;
+    uint16_t pid = 0;
+    tuh_vid_pid_get(dev_addr, &vid, &pid);
+    xprintf("[USB] Device %u mounted: %04x:%04x\n", dev_addr, vid, pid);
 
     if (led_count < 0) {
         led_count = timer_read();
@@ -133,9 +177,24 @@ void tuh_umount_cb(uint8_t dev_addr) {
 }
 
 void tuh_hid_mount_cb(uint8_t dev_addr, uint8_t instance, uint8_t const* desc_report, uint16_t desc_len) {
-    xprintf("HID is mounted:%d:%d\n", dev_addr, instance);
-    parse_report_descriptor((dev_addr * 16) + instance, desc_report, desc_len);
-    tuh_hid_receive_report(dev_addr, instance);
+    uint8_t const itf_protocol = tuh_hid_interface_protocol(dev_addr, instance);
+    uint16_t vid               = 0;
+    uint16_t pid               = 0;
+    tuh_vid_pid_get(dev_addr, &vid, &pid);
+
+    xprintf("[%04x:%04x][%u] HID Interface%u, Protocol = %s, desc = %u\n", vid, pid, dev_addr, instance, u2u_hid_protocol_name(itf_protocol), desc_len);
+
+    if (!u2u_hid_should_receive(itf_protocol)) {
+        return;
+    }
+
+    if (desc_report != NULL && desc_len > 0) {
+        parse_report_descriptor((dev_addr * 16) + instance, desc_report, desc_len);
+    }
+
+    if (!tuh_hid_receive_report(dev_addr, instance)) {
+        xprintf("Error: cannot request report\n");
+    }
 }
 
 void tuh_hid_umount_cb(uint8_t dev_addr, uint8_t instance) {
@@ -147,29 +206,25 @@ void tuh_hid_umount_cb(uint8_t dev_addr, uint8_t instance) {
 }
 
 void tuh_hid_report_received_cb(uint8_t dev_addr, uint8_t instance, uint8_t const* report, uint16_t len) {
+    uint8_t const itf_protocol = tuh_hid_interface_protocol(dev_addr, instance);
 
-    // xprintf("Report received\n");
-
+    switch (itf_protocol) {
+        case HID_ITF_PROTOCOL_KEYBOARD:
+        case HID_ITF_PROTOCOL_MOUSE:
+        case HID_ITF_PROTOCOL_NONE:
+            u2u_hid_queue_report(dev_addr, instance, report, len);
+            break;
+        default:
+            break;
+    }
 
     if (led_count < 0) {
         led_count = timer_read();
     }
 
-    if (len > 0) {
-        int cnt = 0;
-        while (hid_report_size > 0 && cnt++ < 50000) {
-            busy_wait_us(1);
-            continue;
-        }
-
-        hid_instance = (dev_addr * 16) + instance;
-        memcpy(hid_report_buffer, report, len);
-        __compiler_memory_barrier();
-        // hid_report_size is used as trigger of report parser
-        hid_report_size = len;
+    if (!tuh_hid_receive_report(dev_addr, instance)) {
+        xprintf("Error: cannot request report\n");
     }
-
-    tuh_hid_receive_report(dev_addr, instance);
 }
 
 extern void keyboard_report_hook_cb(keyboard_parse_result_t const* report);

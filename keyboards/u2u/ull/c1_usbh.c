@@ -2,9 +2,11 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "c1.h"
+#include "print.h"
 #include "tusb.h"
 #include "pio_usb.h"
 #include "pio_usb_ll.h"
+#include "hardware/gpio.h"
 #include "hardware/sync.h"
 #include "pico/time.h"
 
@@ -69,7 +71,10 @@ void c1_usbh(void) {
     #endif
     tuh_configure(1, TUH_CFGID_RPI_PIO_USB_CONFIGURATION, &pio_cfg);
 
-    tuh_init(1);
+    bool const initialized = tuh_init(1);
+    root_port_t *root      = PIO_USB_ROOT_PORT(0);
+
+    uprintf("c1_usbh init=%u tuh=%u root=%u dp=%u dm=%u fn=%u/%u dir=%u/%u\n", initialized, tuh_inited(), root->initialized, pio_cfg.pin_dp, root->pin_dm, gpio_get_function(root->pin_dp), gpio_get_function(root->pin_dm), gpio_get_dir(root->pin_dp), gpio_get_dir(root->pin_dm));
 }
 
 // USB host stack main task
