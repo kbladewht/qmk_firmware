@@ -144,9 +144,10 @@ enum
 #define EPNUM_HID         0x83
 #define EPNUM_HID_RAW_OUT 0x04
 #define EPNUM_HID_RAW_IN  0x84
+#define EPNUM_HID_CONSOLE_OUT 0x06
 #define EPNUM_HID_CONSOLE 0x85
 
-#define CONFIG_TOTAL_LEN    (TUD_CONFIG_DESC_LEN + TUD_CDC_DESC_LEN + 2 * TUD_HID_DESC_LEN + TUD_HID_INOUT_DESC_LEN)
+#define CONFIG_TOTAL_LEN    (TUD_CONFIG_DESC_LEN + TUD_CDC_DESC_LEN + TUD_HID_DESC_LEN + 2 * TUD_HID_INOUT_DESC_LEN)
 
 // full speed configuration
 uint8_t const desc_fs_configuration[] =
@@ -162,9 +163,10 @@ uint8_t const desc_fs_configuration[] =
   TUD_HID_INOUT_DESCRIPTOR(ITF_NUM_HID_RAW, 6, HID_ITF_PROTOCOL_NONE,
                            sizeof(desc_hid_raw_report), EPNUM_HID_RAW_OUT,
                            EPNUM_HID_RAW_IN, CFG_TUD_HID_EP_BUFSIZE, 1),
-  TUD_HID_DESCRIPTOR(ITF_NUM_HID_CONSOLE, 7, HID_ITF_PROTOCOL_NONE,
-                     sizeof(desc_hid_console_report), EPNUM_HID_CONSOLE,
-                     CFG_TUD_HID_EP_BUFSIZE, 1),
+  TUD_HID_INOUT_DESCRIPTOR(ITF_NUM_HID_CONSOLE, 7, HID_ITF_PROTOCOL_NONE,
+                           sizeof(desc_hid_console_report),
+                           EPNUM_HID_CONSOLE_OUT, EPNUM_HID_CONSOLE,
+                           CFG_TUD_HID_EP_BUFSIZE, 1),
 };
 
 // Invoked when received GET CONFIGURATION DESCRIPTOR

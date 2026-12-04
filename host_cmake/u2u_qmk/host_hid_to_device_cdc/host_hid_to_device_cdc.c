@@ -272,12 +272,16 @@ int main(void) {
     qmk_pico_log_write(startup_message, (uint32_t)startup_length);
   }
 
+  qmk_pico_log_write_str("[QMK] core init started\r\n");
   uint64_t const qmk_init_started_us = time_us_64();
   qmk_pico_core_init();
+  uint32_t const qmk_init_elapsed_ms =
+      (uint32_t)((time_us_64() - qmk_init_started_us) / 1000u);
   startup_length = snprintf(
       startup_message, sizeof(startup_message),
-      "[QMK] core init took %lu ms\r\n",
-      (unsigned long)((time_us_64() - qmk_init_started_us) / 1000u));
+      "[QMK] core init took %lu.%03lu s\r\n",
+      (unsigned long)(qmk_init_elapsed_ms / 1000u),
+      (unsigned long)(qmk_init_elapsed_ms % 1000u));
   if (startup_length > 0) {
     qmk_pico_log_write(startup_message, (uint32_t)startup_length);
   }
