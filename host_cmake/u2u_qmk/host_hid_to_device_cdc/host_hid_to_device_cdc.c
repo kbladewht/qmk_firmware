@@ -47,8 +47,6 @@
 #include "joystick_hid.h"
 #include "rgb_led.h"
 
-#define QMK_STARTUP_DELAY_MS 5000u
-
 void qmk_pico_core_init(void);
 void qmk_pico_core_task(void);
 void qmk_pico_raw_hid_task(void);
@@ -251,24 +249,11 @@ int main(void) {
 
   sleep_ms(100);
   // init device stack on native usb (roothub port0)
-  tud_init(0);
+  if (!tud_init(0)) {
+    panic("USB device init failed");
+  }
 
-  uint64_t const qmk_start_deadline =
-      time_us_64() + ((uint64_t)QMK_STARTUP_DELAY_MS * 1000u);
-  uint32_t last_reported_remaining = UINT32_MAX;
-  while (time_us_64() < qmk_start_deadline) {
-    uint64_t const now_us = time_us_64();
-    uint64_t const remaining_us = qmk_start_deadline - now_us;
-    uint32_t const remaining_seconds =
-        (uint32_t)((remaining_us + 999999u) / 1000000u);
-    if (tud_cdc_n_ready(0) && remaining_seconds != last_reported_remaining) {
-      char message[64];
-      int const length = snprintf(message, sizeof(message),
-                                  "[QMK] core0 startup in %lu s\r\n",
-                                  (unsigned long)remaining_seconds);
-      if (length > 0) tud_cdc_write(message, (uint32_t)length);
-      last_reported_remaining = remaining_seconds;
-    }
+  while (!tud_mounted()) {
     tud_task();
     rgb_led_task();
     tud_cdc_write_flush();
@@ -279,8 +264,8 @@ int main(void) {
 
   while (true) {
     tud_task(); // tinyusb device task
-    if (qmk_start_log_pending && tud_cdc_n_ready(0)) {
-      tud_cdc_write_str("[QMK] core0 started after 5 s delay\r\n");
+    if (qmk_start_log_pending && tud_cdc_n_connected(0)) {
+      tud_cdc_write_str("[QMK] USB configured; core0 started\r\n");
       qmk_start_log_pending = false;
     }
     qmk_pico_core_task();
