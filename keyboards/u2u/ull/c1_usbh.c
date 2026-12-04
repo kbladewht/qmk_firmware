@@ -7,6 +7,8 @@
 #include "pio_usb.h"
 #include "pio_usb_ll.h"
 #include "hardware/gpio.h"
+#include "hardware/pio.h"
+#include "sdk_compat.h"
 #include "hardware/sync.h"
 #include "pico/time.h"
 
@@ -65,10 +67,6 @@ bool pio_usb_host_endpoint_abort_transfer(uint8_t root_idx,
 void c1_usbh(void) {
     pio_usb_configuration_t pio_cfg = PIO_USB_DEFAULT_CONFIG;
 
-    // pio_cfg.pinout = PIO_USB_PINOUT_DMDP;
-    #ifdef PIO_USB_PINOUT_QF
-        pio_cfg.pinout = PIO_USB_PINOUT_QF;
-    #endif
     tuh_configure(1, TUH_CFGID_RPI_PIO_USB_CONFIGURATION, &pio_cfg);
 
     bool const initialized = tuh_init(1);

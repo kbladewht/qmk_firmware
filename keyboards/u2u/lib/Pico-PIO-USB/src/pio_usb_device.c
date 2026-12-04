@@ -18,8 +18,6 @@
 #include "usb_rx.pio.h"
 #include "usb_tx.pio.h"
 
-#include "hardware/pio.h"
-#include "sdk_compat.h"
 #include "hardware/dma.h"
 #include "hardware/irq.h"
 

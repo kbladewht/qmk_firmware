@@ -6,6 +6,8 @@
 #include "uart.h"
 #include "pico/platform.h"
 #include "hardware/gpio.h"
+#include "hardware/pio.h"
+#include "sdk_compat.h"
 #include "host/hcd.h"
 #include "pio_usb.h"
 #include "pio_usb_ll.h"

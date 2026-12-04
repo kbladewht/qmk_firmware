@@ -29,15 +29,6 @@ static volatile bool cancel_timer_flag;
 static volatile bool start_timer_flag;
 static __unused uint32_t int_stat;
 
-alarm_pool_t *alarm_pool_get_default(void) {
-  return NULL;
-}
-
-volatile uint32_t pio_usb_dbg_frame_count       = 0;
-volatile uint32_t pio_usb_dbg_connect_count     = 0;
-volatile uint32_t pio_usb_dbg_disconnect_count  = 0;
-volatile uint8_t  pio_usb_dbg_line_state        = 0;
-
 static bool sof_timer(repeating_timer_t *_rt);
 
 //--------------------------------------------------------------------+
@@ -194,7 +185,6 @@ static bool __no_inline_not_in_flash_func(connection_check)(root_port_t *port) {
     if (pio_usb_bus_get_line_state(port) == PORT_PIN_SE0) {
       busy_wait_us_32(1);
       // device disconnect
-      pio_usb_dbg_disconnect_count++;
       port->connected = false;
       port->suspended = true;
       port->ints |= PIO_USB_INTS_DISCONNECT_BITS;
@@ -216,8 +206,6 @@ static bool __no_inline_not_in_flash_func(sof_timer)(repeating_timer_t *_rt) {
   static uint8_t sof_packet[4] = {USB_SYNC, USB_PID_SOF, 0x00, 0x10};
   static uint8_t sof_count = 0;
   (void)_rt;
-
-  pio_usb_dbg_frame_count++;
 
   pio_port_t *pp = PIO_USB_PIO_PORT(0);
 
@@ -283,13 +271,9 @@ static bool __no_inline_not_in_flash_func(sof_timer)(repeating_timer_t *_rt) {
   // check for new connection to root hub
   for (int root_idx = 0; root_idx < PIO_USB_ROOT_PORT_CNT; root_idx++) {
     root_port_t *root = PIO_USB_ROOT_PORT(root_idx);
-    if (root->initialized) {
-      pio_usb_dbg_line_state = (uint8_t)pio_usb_bus_get_line_state(root);
-    }
     if (root->initialized && !root->connected) {
       port_pin_status_t const line_state = pio_usb_bus_get_line_state(root);
       if (line_state == PORT_PIN_FS_IDLE || line_state == PORT_PIN_LS_IDLE) {
-        pio_usb_dbg_connect_count++;
         root->is_fullspeed = (line_state == PORT_PIN_FS_IDLE);
         root->connected = true;
         root->suspended = true; // need a bus reset before operating

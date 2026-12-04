@@ -128,8 +128,7 @@ static const char* u2u_hid_protocol_name(uint8_t itf_protocol) {
 
 static bool u2u_hid_should_receive(uint8_t itf_protocol) {
     return itf_protocol == HID_ITF_PROTOCOL_KEYBOARD ||
-           itf_protocol == HID_ITF_PROTOCOL_MOUSE ||
-           itf_protocol == HID_ITF_PROTOCOL_NONE;
+           itf_protocol == HID_ITF_PROTOCOL_MOUSE;
 }
 
 static void u2u_hid_queue_report(uint8_t dev_addr, uint8_t instance, uint8_t const* report, uint16_t len) {
@@ -211,7 +210,6 @@ void tuh_hid_report_received_cb(uint8_t dev_addr, uint8_t instance, uint8_t cons
     switch (itf_protocol) {
         case HID_ITF_PROTOCOL_KEYBOARD:
         case HID_ITF_PROTOCOL_MOUSE:
-        case HID_ITF_PROTOCOL_NONE:
             u2u_hid_queue_report(dev_addr, instance, report, len);
             break;
         default:
