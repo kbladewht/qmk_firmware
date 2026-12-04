@@ -29,10 +29,10 @@ qmk compile -kb u2u/ull/v17 -km core0test \
 - 调试输出同时支持 CDC 虚拟串口和 QMK Console HID 接口。使用 `qmk console` 查看输出；CDC 串口仍可作为备用日志通道。
 - QMK Console 使用 16 KiB FIFO 缓冲日志；客户端打开设备后通过专用 HID 中断 OUT 端点发送就绪握手，固件再开始回放缓存，并在主机完成 HID 报告读取后移除对应数据。缓冲区满时保留较早日志并丢弃新日志。标准 QMK CLI 需要应用 [qmk_console_ready.patch](./qmk_console_ready.patch)；CDC 输出不受此缓存策略影响。
 - 可用 `python -c "import qmk_cli.subcommands.console as c; print(c.__file__)"` 定位当前 CLI 模块；从它所在的 `site-packages` 目录运行 `patch -p1 < /path/to/qmk_console_ready.patch`。重装或升级 QMK CLI 后需要重新应用补丁。
-- 启动时先初始化原生 USB Device，再持续运行 TinyUSB 任务，直到设备完成配置（`tud_mounted()`）才启动 QMK，避免 QMK 初始化干扰 USB 枚举；不使用固定延时或超时。电脑未连接或枚举失败时，QMK 不会启动，但 USB Device 和 PIO USB Host 仍保持运行并等待连接。日志报告 USB 枚举等待时间，并用 `[QMK] core init started` 和 `[QMK] core init took N.NNN s` 标记 QMK 核心初始化阶段及总耗时。
+- 启动时先初始化原生 USB Device，再持续运行 TinyUSB 任务，直到设备完成配置（`tud_mounted()`）才启动 QMK，避免 QMK 初始化干扰 USB 枚举；不使用固定延时或超时。电脑未连接或枚举失败时，QMK 不会启动，但 USB Device 和 PIO USB Host 仍保持运行并等待连接。日志报告 USB 枚举等待时间、`keyboard_setup`、`keyboard_init`、Raw HID 初始化各阶段耗时及 QMK 核心总耗时；VIA EEPROM 无效并触发默认值重置时，会报告动态键位和宏区重置耗时。
 - 最终链接配置将 4 MiB Flash 的末尾 256 KiB 保留给 VIA EEPROM 快照，应用程序 Flash 区域相应限制为 `0x3C0000` 字节，避免固件覆盖配置数据。
 
-Flash 保存期间，固件会请求 core1 暂停 PIO USB Host，再进行安全 Flash 操作，完成后恢复 Host。由于固件配置及调度方式，Host 在写入期间可能短暂停止传输。
+Flash 保存期间，固件会请求 core1 暂停 PIO USB Host，再进行安全 Flash 操作，完成后恢复 Host。QMK Console 会记录快照开始/结束、每个擦除扇区和写入页的耗时及错误码，便于区分 Host 暂停等待与实际 Flash 操作耗时。由于固件配置及调度方式，Host 在写入期间可能短暂停止传输。
 
 ## 环境与运行
 

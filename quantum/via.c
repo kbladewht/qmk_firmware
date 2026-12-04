@@ -37,6 +37,34 @@
 #include "version.h" // for QMK_BUILDDATE used in EEPROM magic
 #include "nvm_via.h"
 
+#ifdef QMK_PICO_VIA_TRACE
+#    include <stdio.h>
+#    include <string.h>
+
+extern uint32_t qmk_pico_log_write(void const *data, uint32_t length);
+
+static void via_trace(char const *message) {
+    qmk_pico_log_write(message, (uint32_t)strlen(message));
+}
+
+static void via_trace_elapsed(char const *phase, uint32_t elapsed_ms) {
+    char message[80];
+    int  length = snprintf(message, sizeof(message), "[VIA] %s took %lu ms\r\n", phase, (unsigned long)elapsed_ms);
+    if (length > 0 && (size_t)length < sizeof(message)) {
+        qmk_pico_log_write(message, (uint32_t)length);
+    }
+}
+
+static void via_trace_valid(bool valid) {
+    char const *message = valid ? "[VIA] EEPROM valid=1\r\n" : "[VIA] EEPROM valid=0\r\n";
+    via_trace(message);
+}
+#else
+#    define via_trace(message) ((void)0)
+#    define via_trace_elapsed(phase, elapsed_ms) ((void)0)
+#    define via_trace_valid(valid) ((void)0)
+#endif
+
 #if defined(SECURE_ENABLE)
 #    include "secure.h"
 #endif
@@ -105,6 +133,7 @@ __attribute__((weak)) void via_init_kb(void) {}
 
 // Called by QMK core to initialize dynamic keymaps etc.
 void via_init(void) {
+    via_trace("[VIA] init started\r\n");
     // Let keyboard level test EEPROM valid state,
     // but not set it valid, it is done here.
     via_init_kb();
@@ -112,12 +141,15 @@ void via_init(void) {
 
     // If the EEPROM has the magic, the data is good.
     // OK to load from EEPROM.
-    if (!via_eeprom_is_valid()) {
+    bool const eeprom_valid = via_eeprom_is_valid();
+    via_trace_valid(eeprom_valid);
+    if (!eeprom_valid) {
         eeconfig_init_via();
     }
 }
 
 void eeconfig_init_via(void) {
+    uint32_t const init_started = timer_read32();
     // Erase any NVM storage if necessary
     nvm_via_erase();
     // set the magic number to false, in case this gets interrupted
@@ -125,11 +157,16 @@ void eeconfig_init_via(void) {
     // This resets the layout options
     via_set_layout_options(VIA_EEPROM_LAYOUT_OPTIONS_DEFAULT);
     // This resets the keymaps in EEPROM to what is in flash.
+    uint32_t const keymap_reset_started = timer_read32();
     dynamic_keymap_reset();
+    via_trace_elapsed("dynamic keymap reset", timer_elapsed32(keymap_reset_started));
     // This resets the macros in EEPROM to nothing.
+    uint32_t const macro_reset_started = timer_read32();
     dynamic_keymap_macro_reset();
+    via_trace_elapsed("macro reset", timer_elapsed32(macro_reset_started));
     // Save the magic number last, in case saving was interrupted
     via_eeprom_set_valid(true);
+    via_trace_elapsed("EEPROM reset", timer_elapsed32(init_started));
 }
 
 // This is generalized so the layout options EEPROM usage can be
