@@ -10,8 +10,6 @@
 extern void pio_usb_host_frame(void);
 
 static virtual_timer_t vt;
-static volatile bool   c1_stop_flag;
-static volatile bool   c1_restart_flag;
 
 static uint32_t next_sof;
 
@@ -40,31 +38,6 @@ static void __no_inline_not_in_flash_func(timer_cb)(virtual_timer_t *_vt, void *
     }
 }
 
-void c1_before_flash_operation(void) {
-    c1_stop_flag = true;
-    while (c1_stop_flag) {
-        continue;
-    }
-}
-
-void c1_after_flash_operation(void) {
-    c1_restart_flag = true;
-    while (c1_restart_flag) {
-        continue;
-    }
-}
-
-static void __no_inline_not_in_flash_func(c1_trap_for_flash_operation)(void) {
-    if (c1_stop_flag) {
-        chVTReset(&vt);
-        c1_stop_flag = false;
-        while (!c1_restart_flag) {
-            continue;
-        }
-        c1_restart_flag = false;
-        chVTSetContinuous(&vt, TIME_MS2I(1), timer_cb, NULL);
-    }
-}
 static uint32_t count22 = 0;
 
 // Main process for core1
@@ -158,7 +131,6 @@ static THD_FUNCTION(c1_main_task_wrapper, arg) {
         }
 
         c1_main_task();
-        c1_trap_for_flash_operation();
         chThdSleepMicroseconds(125);
     }
 }
