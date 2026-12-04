@@ -1,0 +1,7 @@
+#pragma once
+
+#define RP_CORE1_START_OVERRIDE
+#define RP_CORE1_START FALSE
+
+#define CH_CFG_SMP_MODE_OVERRIDE
+#define CH_CFG_SMP_MODE FALSE

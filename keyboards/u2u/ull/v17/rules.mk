@@ -12,11 +12,6 @@ CHIBIOS_SMP = TRUE
 CRT0_EXTRA_CORES_NUMBER = 1
 OPT_DEFS += -DCRT0_EXTRA_CORES_NUMBER=1
 
-# Avoid boot-time embedded-flash wear leveling: with ChibiOS SMP the EFL
-# driver parks core1 before XIP-off and halts if core1 is not parkable yet.
-EEPROM_DRIVER = transient
-WEAR_LEVELING_DRIVER = none
-
 
 
 

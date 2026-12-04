@@ -165,10 +165,10 @@ static THD_FUNCTION(c1_main_task_wrapper, arg) {
 #include "print.h"
 // Entry point of core1
 void c1_main(void) {
-    uprintf("Keyboard report\n");
     chSysWaitSystemState(ch_sys_running);
     chInstanceObjectInit(&ch1, &ch_core1_cfg);
     chSysUnlock();
+    uprintf("Keyboard report\n");
 
     // USB host stack uses PIO and DMA
     rp_peripheral_unreset(RESETS_ALLREG_PIO0);
