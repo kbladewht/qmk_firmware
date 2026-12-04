@@ -27,7 +27,7 @@ qmk compile -kb u2u/ull/v17 -km core0test \
 - **core0**：运行 QMK 键盘任务、VIA Raw HID 和原生 USB Device。
 - **core1**：运行 PIO USB Host，负责与外接 USB HID 设备通信。
 - 调试输出同时支持 CDC 虚拟串口和 QMK Console HID 接口。使用 `qmk console` 查看输出；CDC 串口仍可作为备用日志通道。
-- 启动时先初始化原生 USB Device，再持续运行 TinyUSB 任务，直到设备完成配置（`tud_mounted()`）才启动 QMK，避免 QMK 初始化干扰 USB 枚举；不使用固定延时或超时。电脑未连接或枚举失败时，QMK 不会启动，但 USB Device 和 PIO USB Host 仍保持运行并等待连接。串口监视器打开后会输出 QMK 启动耗时（从 USB Device 初始化到 QMK 启动）。
+- 启动时先初始化原生 USB Device，再持续运行 TinyUSB 任务，直到设备完成配置（`tud_mounted()`）才启动 QMK，避免 QMK 初始化干扰 USB 枚举；不使用固定延时或超时。电脑未连接或枚举失败时，QMK 不会启动，但 USB Device 和 PIO USB Host 仍保持运行并等待连接。日志分别报告 USB 枚举等待时间和 QMK 核心初始化耗时。
 - 最终链接配置将 4 MiB Flash 的末尾 256 KiB 保留给 VIA EEPROM 快照，应用程序 Flash 区域相应限制为 `0x3C0000` 字节，避免固件覆盖配置数据。
 
 Flash 保存期间，固件会请求 core1 暂停 PIO USB Host，再进行安全 Flash 操作，完成后恢复 Host。由于固件配置及调度方式，Host 在写入期间可能短暂停止传输。

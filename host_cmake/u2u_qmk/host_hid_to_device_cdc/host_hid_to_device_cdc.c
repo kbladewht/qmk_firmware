@@ -234,7 +234,7 @@ void core1_main() {
 // core0: handle device events
 int main(void) {
   static uint32_t reported_raw_hid_dropped_reports;
-  bool qmk_start_log_pending = true;
+
 
   // default 125MHz is not appropreate. Sysclock should be multiple of 12MHz.
   set_sys_clock_khz(120000, true);
@@ -262,20 +262,28 @@ int main(void) {
     sleep_ms(1);
   }
 
+  uint64_t const usb_configured_us = time_us_64();
+  char startup_message[80];
+  int startup_length = snprintf(
+      startup_message, sizeof(startup_message),
+      "[USB] configured after %lu ms\r\n",
+      (unsigned long)((usb_configured_us - usb_init_started_us) / 1000u));
+  if (startup_length > 0) {
+    qmk_pico_log_write(startup_message, (uint32_t)startup_length);
+  }
+
+  uint64_t const qmk_init_started_us = time_us_64();
   qmk_pico_core_init();
-  uint32_t const qmk_start_elapsed_ms =
-      (uint32_t)((time_us_64() - usb_init_started_us) / 1000u);
+  startup_length = snprintf(
+      startup_message, sizeof(startup_message),
+      "[QMK] core init took %lu ms\r\n",
+      (unsigned long)((time_us_64() - qmk_init_started_us) / 1000u));
+  if (startup_length > 0) {
+    qmk_pico_log_write(startup_message, (uint32_t)startup_length);
+  }
 
   while (true) {
     tud_task(); // tinyusb device task
-    if (qmk_start_log_pending) {
-      char message[72];
-      int const length = snprintf(message, sizeof(message),
-                                  "[QMK] core0 started after %lu ms (USB configured)\r\n",
-                                  (unsigned long)qmk_start_elapsed_ms);
-      if (length > 0) qmk_pico_log_write(message, (uint32_t)length);
-      qmk_start_log_pending = false;
-    }
     qmk_pico_core_task();
     qmk_pico_raw_hid_task();
     qmk_pico_flash_eeprom_task();
