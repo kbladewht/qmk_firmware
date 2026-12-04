@@ -4,6 +4,7 @@
 #include "tusb.h"
 
 #include "joystick_hid.h"
+#include "qmk_pico_console.h"
 
 typedef struct {
   bool mounted;
@@ -42,7 +43,7 @@ bool joystick_hid_mount(uint8_t dev_addr, uint8_t instance,
   if (!desc_report || !desc_len) {
     char const* const message =
       "[HID] Report descriptor unavailable; raw reports will be logged\r\n";
-    tud_cdc_write_str(message);
+    qmk_pico_log_write_str(message);
     tud_cdc_write_flush();
     return false;
   }
@@ -67,7 +68,7 @@ bool joystick_hid_mount(uint8_t dev_addr, uint8_t instance,
                           "[HID] Not classified as joystick; collections=%u, descriptor=%u bytes\r\n",
                           report_count, desc_len);
     if (length > 0) {
-      tud_cdc_write(message, (uint32_t) length);
+      qmk_pico_log_write(message, (uint32_t) length);
       tud_cdc_write_flush();
     }
 
@@ -76,7 +77,7 @@ bool joystick_hid_mount(uint8_t dev_addr, uint8_t instance,
                                         "[HID] Usage page=0x%04x usage=0x%02x\r\n",
                                         report_info[i].usage_page, report_info[i].usage);
       if (usage_length > 0) {
-        tud_cdc_write(message, (uint32_t) usage_length);
+        qmk_pico_log_write(message, (uint32_t) usage_length);
       }
     }
     tud_cdc_write_flush();
@@ -91,7 +92,7 @@ bool joystick_hid_mount(uint8_t dev_addr, uint8_t instance,
                               dev_addr, instance, joystick_usage_name(joystick_usage),
                               report_count);
   if (length > 0) {
-    tud_cdc_write(message, (uint32_t) length);
+    qmk_pico_log_write(message, (uint32_t) length);
     tud_cdc_write_flush();
   }
 
@@ -136,7 +137,7 @@ void joystick_hid_process_report(uint8_t dev_addr, uint8_t instance,
   if (used > 0 && (size_t) used + 2 < sizeof(message)) {
     message[used++] = '\r';
     message[used++] = '\n';
-    tud_cdc_write(message, (uint32_t) used);
+    qmk_pico_log_write(message, (uint32_t) used);
     tud_cdc_write_flush();
   }
 }

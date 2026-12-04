@@ -3,6 +3,7 @@ BOOTLOADER_TYPE = rp2350
 CHIBIOS_SMP = FALSE
 CRT0_EXTRA_CORES_NUMBER = 0
 VIA_ENABLE = yes
+CONSOLE_ENABLE = yes
 EEPROM_DRIVER = custom
 SRC += keyboards/u2u/ull/v17/keymaps/core0test/qmk_build_eeprom.c
 OPT_DEFS := $(filter-out -DCRT0_EXTRA_CORES_NUMBER=1 -DRP_EFL_XIP_SAFETY_LOCKOUT,$(OPT_DEFS))

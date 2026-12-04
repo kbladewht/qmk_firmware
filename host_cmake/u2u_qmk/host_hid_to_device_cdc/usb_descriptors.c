@@ -99,10 +99,25 @@ uint8_t const desc_hid_raw_report[] =
   0xC0                    // End Collection
 };
 
+uint8_t const desc_hid_console_report[] =
+{
+  0x06, 0x31, 0xFF,       // Usage Page (Vendor Defined 0xFF31)
+  0x09, 0x74,             // Usage (QMK Console)
+  0xA1, 0x01,             // Collection (Application)
+  0x09, 0x75,             // Usage (Console Data)
+  0x15, 0x00,             // Logical Minimum (0)
+  0x26, 0xFF, 0x00,       // Logical Maximum (255)
+  0x95, 0x20,             // Report Count (32)
+  0x75, 0x08,             // Report Size (8)
+  0x81, 0x02,             // Input (Data, Variable, Absolute)
+  0xC0                    // End Collection
+};
+
 uint8_t const * tud_hid_descriptor_report_cb(uint8_t instance)
 {
   if (instance == 0) return desc_hid_keyboard_report;
   if (instance == 1) return desc_hid_raw_report;
+  if (instance == 2) return desc_hid_console_report;
   return NULL;
 }
 
@@ -116,6 +131,7 @@ enum
   ITF_NUM_CDC_DATA,
   ITF_NUM_HID,
   ITF_NUM_HID_RAW,
+  ITF_NUM_HID_CONSOLE,
   ITF_NUM_TOTAL
 };
 
@@ -125,8 +141,9 @@ enum
 #define EPNUM_HID         0x83
 #define EPNUM_HID_RAW_OUT 0x04
 #define EPNUM_HID_RAW_IN  0x84
+#define EPNUM_HID_CONSOLE 0x85
 
-#define CONFIG_TOTAL_LEN    (TUD_CONFIG_DESC_LEN + TUD_CDC_DESC_LEN + TUD_HID_DESC_LEN + TUD_HID_INOUT_DESC_LEN)
+#define CONFIG_TOTAL_LEN    (TUD_CONFIG_DESC_LEN + TUD_CDC_DESC_LEN + 2 * TUD_HID_DESC_LEN + TUD_HID_INOUT_DESC_LEN)
 
 // full speed configuration
 uint8_t const desc_fs_configuration[] =
@@ -142,6 +159,9 @@ uint8_t const desc_fs_configuration[] =
   TUD_HID_INOUT_DESCRIPTOR(ITF_NUM_HID_RAW, 6, HID_ITF_PROTOCOL_NONE,
                            sizeof(desc_hid_raw_report), EPNUM_HID_RAW_OUT,
                            EPNUM_HID_RAW_IN, CFG_TUD_HID_EP_BUFSIZE, 1),
+  TUD_HID_DESCRIPTOR(ITF_NUM_HID_CONSOLE, 7, HID_ITF_PROTOCOL_NONE,
+                     sizeof(desc_hid_console_report), EPNUM_HID_CONSOLE,
+                     CFG_TUD_HID_EP_BUFSIZE, 1),
 };
 
 // Invoked when received GET CONFIGURATION DESCRIPTOR
@@ -167,6 +187,7 @@ char const* string_desc_arr [] =
   "TinyUSB CDC",                 // 4: CDC Interface
   "TinyUSB HID Keyboard",        // 5: HID Interface
   "QMK VIA Raw HID",             // 6: VIA Raw HID Interface
+  "QMK Console",                 // 7: QMK Console Interface
 };
 
 static uint16_t _desc_str[32];

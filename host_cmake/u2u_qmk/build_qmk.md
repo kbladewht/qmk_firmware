@@ -14,7 +14,7 @@ qmk compile -kb u2u/ull/v17 -km core0test \
     -e SILENT=true -j 8
 ```
 
-这一步用 `u2u/ull/v17` 键盘和 `core0test` keymap 配置编译 QMK，并将构建产物放到 `build_out/qmk_core0`。`core0test` 启用 VIA、Raw HID 和自定义 EEPROM 后端；最终固件会在 **core0** 调用 QMK 的键盘初始化及任务函数。
+这一步用 `u2u/ull/v17` 键盘和 `core0test` keymap 配置编译 QMK，并将构建产物放到 `build_out/qmk_core0`。`core0test` 启用 VIA、Raw HID、QMK Console 和自定义 EEPROM 后端；最终固件会在 **core0** 调用 QMK 的键盘初始化及任务函数。
 
 ### 2. 链接 Pico USB 固件
 
@@ -26,6 +26,7 @@ qmk compile -kb u2u/ull/v17 -km core0test \
 
 - **core0**：运行 QMK 键盘任务、VIA Raw HID 和原生 USB Device。
 - **core1**：运行 PIO USB Host，负责与外接 USB HID 设备通信。
+- 调试输出同时支持 CDC 虚拟串口和 QMK Console HID 接口。使用 `qmk console` 查看输出；CDC 串口仍可作为备用日志通道。
 - 启动时先初始化原生 USB Device，再持续运行 TinyUSB 任务，直到设备完成配置（`tud_mounted()`）才启动 QMK，避免 QMK 初始化干扰 USB 枚举；不使用固定延时或超时。电脑未连接或枚举失败时，QMK 不会启动，但 USB Device 和 PIO USB Host 仍保持运行并等待连接。串口监视器打开后会输出 QMK 启动耗时（从 USB Device 初始化到 QMK 启动）。
 - 最终链接配置将 4 MiB Flash 的末尾 256 KiB 保留给 VIA EEPROM 快照，应用程序 Flash 区域相应限制为 `0x3C0000` 字节，避免固件覆盖配置数据。
 
@@ -70,3 +71,5 @@ AUTO_COPY=1 bash host_cmake/u2u_qmk/build.sh
 ```
 
 `cp.sh` 会等待 RP2350 进入 BOOTSEL 后出现 `E:` 驱动器，将 UF2 复制为 `flash.uf2`，并等待驱动器消失。若没有进入 BOOTSEL 或盘符不是 `E:`，自动复制会失败；此时可以手动将生成的 UF2 复制到设备的 BOOTSEL 驱动器。
+
+刷入固件后，在 QMK 环境中运行 `qmk console` 查看 QMK Console 和设备诊断日志；运行 `qmk console -l` 可以列出可用的控制台设备。日志仍同时输出到 CDC 虚拟串口。

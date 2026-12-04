@@ -65,6 +65,7 @@ endforeach()
 target_sources(${target_name} PRIVATE
   "${host_source_dir}/host_hid_to_device_cdc.c"
   "${host_source_dir}/qmk_pico_core.c"
+  "${host_source_dir}/qmk_pico_console.c"
   "${host_source_dir}/qmk_pico_raw_hid.c"
   "${host_source_dir}/qmk_pico_flash_eeprom.c"
   "${host_source_dir}/qmk_pico_platform.c"
@@ -88,6 +89,7 @@ set_source_files_properties("${host_source_dir}/qmk_pico_raw_hid.c" PROPERTIES
 
 target_compile_definitions(${target_name} PRIVATE
   PIO_USB_USE_TINYUSB
+  CONSOLE_ENABLE
   PICO_FLASH_APP_SIZE_BYTES=${PICO_FLASH_APP_SIZE_BYTES}
 )
 target_include_directories(${target_name} PRIVATE
