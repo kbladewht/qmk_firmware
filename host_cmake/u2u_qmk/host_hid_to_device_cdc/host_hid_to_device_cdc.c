@@ -34,6 +34,7 @@
 #include <string.h>
 
 #include "hardware/clocks.h"
+#include "hardware/sync.h"
 #include "pico/stdlib.h"
 #include "pico/multicore.h"
 #include "pico/bootrom.h"
@@ -84,6 +85,46 @@ static volatile uint32_t pio_usb_attach_events;
 static volatile uint32_t pio_usb_remove_events;
 static volatile uint8_t pio_usb_last_event_rhport;
 
+typedef enum {
+  HOST_FLASH_RUNNING,
+  HOST_FLASH_PAUSE_REQUESTED,
+  HOST_FLASH_PAUSED,
+  HOST_FLASH_RESUME_REQUESTED,
+} host_flash_state_t;
+
+static volatile uint32_t host_flash_state;
+
+static void host_flash_state_set(host_flash_state_t state) {
+  __dmb();
+  host_flash_state = (uint32_t)state;
+  __dmb();
+}
+
+static host_flash_state_t host_flash_state_get(void) {
+  __dmb();
+  return (host_flash_state_t)host_flash_state;
+}
+
+void qmk_pico_host_flash_request_pause(void) {
+  if (host_flash_state_get() == HOST_FLASH_RUNNING) {
+    host_flash_state_set(HOST_FLASH_PAUSE_REQUESTED);
+  }
+}
+
+bool qmk_pico_host_flash_is_paused(void) {
+  return host_flash_state_get() == HOST_FLASH_PAUSED;
+}
+
+void qmk_pico_host_flash_request_resume(void) {
+  if (host_flash_state_get() == HOST_FLASH_PAUSED) {
+    host_flash_state_set(HOST_FLASH_RESUME_REQUESTED);
+  }
+}
+
+bool qmk_pico_host_flash_is_running(void) {
+  return host_flash_state_get() == HOST_FLASH_RUNNING;
+}
+
 /*------------- MAIN -------------*/
 
 // core1: handle host events
@@ -111,7 +152,22 @@ void core1_main() {
   bool line_state_known = false;
   bool previous_connected = false;
   while (true) {
-    tuh_task(); // tinyusb host task
+    host_flash_state_t const flash_state = host_flash_state_get();
+    if (flash_state == HOST_FLASH_PAUSE_REQUESTED) {
+      pio_usb_host_stop();
+      host_flash_state_set(HOST_FLASH_PAUSED);
+      tud_cdc_write_str("[PIO-USB] paused for Flash\r\n");
+      tud_cdc_write_flush();
+    } else if (flash_state == HOST_FLASH_RESUME_REQUESTED) {
+      pio_usb_host_restart();
+      host_flash_state_set(HOST_FLASH_RUNNING);
+      tud_cdc_write_str("[PIO-USB] resumed after Flash\r\n");
+      tud_cdc_write_flush();
+    }
+
+    if (host_flash_state_get() == HOST_FLASH_RUNNING) {
+      tuh_task(); // tinyusb host task
+    }
 
     if (pio_usb_attach_events != seen_attach_events) {
       seen_attach_events = pio_usb_attach_events;

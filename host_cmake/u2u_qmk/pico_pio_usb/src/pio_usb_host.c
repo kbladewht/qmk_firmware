@@ -23,10 +23,6 @@ static alarm_pool_t *_alarm_pool = NULL;
 static repeating_timer_t sof_rt;
 static bool timer_active;
 
-static volatile bool cancel_timer_flag;
-static volatile bool start_timer_flag;
-static __unused uint32_t int_stat;
-
 static bool sof_timer(repeating_timer_t *_rt);
 
 //--------------------------------------------------------------------+
@@ -86,17 +82,11 @@ usb_device_t *pio_usb_host_init(const pio_usb_configuration_t *c) {
 }
 
 void pio_usb_host_stop(void) {
-  cancel_timer_flag = true;
-  while (cancel_timer_flag) {
-    continue;
-  }
+  stop_timer();
 }
 
 void pio_usb_host_restart(void) {
-  start_timer_flag = true;
-  while (start_timer_flag) {
-    continue;
-  }
+  start_timer(_alarm_pool);
 }
 
 //--------------------------------------------------------------------+
@@ -1148,20 +1138,6 @@ void __no_inline_not_in_flash_func(pio_usb_host_task)(void) {
     }
   }
 
-  if (cancel_timer_flag) {
-    int_stat = save_and_disable_interrupts();
-    stop_timer();
-    if (pio_usb_root_port->root_device != NULL) {
-      device_disconnect(pio_usb_root_port->root_device);
-    }
-    cancel_timer_flag = false;
-  }
-
-  if (start_timer_flag) {
-    start_timer(_alarm_pool);
-    restore_interrupts(int_stat);
-    start_timer_flag = false;
-  }
 }
 
 static void __no_inline_not_in_flash_func(handle_endpoint_irq)(

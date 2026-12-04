@@ -23,6 +23,11 @@
 #define FLASH_RETRY_DELAY_US 2000000u
 #define FLASH_OPERATION_TIMEOUT_MS 1000u
 
+void qmk_pico_host_flash_request_pause(void);
+bool qmk_pico_host_flash_is_paused(void);
+void qmk_pico_host_flash_request_resume(void);
+bool qmk_pico_host_flash_is_running(void);
+
 #define FLASH_RECORD_RAW_SIZE (sizeof(flash_record_header_t) + EEPROM_DATA_SIZE)
 #define FLASH_RECORD_PROGRAM_SIZE \
   (((FLASH_RECORD_RAW_SIZE + FLASH_PAGE_SIZE - 1u) / FLASH_PAGE_SIZE) * FLASH_PAGE_SIZE)
@@ -81,6 +86,8 @@ static uint64_t dirty_since_us;
 static uint64_t retry_after_us;
 static uint64_t next_operation_us;
 static bool snapshot_active;
+static bool host_pause_requested;
+static bool host_resume_requested;
 static bool dirty;
 static bool error_pending;
 static int pending_error_code;
@@ -131,6 +138,14 @@ static void load_flash_slots(uint32_t storage_offset) {
 static void report_error(int error_code) {
   pending_error_code = error_code;
   error_pending = true;
+}
+
+static void resume_host_after_flash(void) {
+  if (host_pause_requested) {
+    qmk_pico_host_flash_request_resume();
+    host_pause_requested = false;
+    host_resume_requested = true;
+  }
 }
 
 void eeprom_driver_init(void) {
@@ -200,6 +215,13 @@ static void __not_in_flash_func(perform_flash_operation)(void *param) {
 
 void qmk_pico_flash_eeprom_task(void) {
   uint64_t const now = time_us_64();
+  if (host_resume_requested) {
+    if (!qmk_pico_host_flash_is_running()) {
+      return;
+    }
+    host_resume_requested = false;
+  }
+
   if (!dirty || now < retry_after_us) {
     return;
   }
@@ -227,6 +249,13 @@ void qmk_pico_flash_eeprom_task(void) {
     erase_sector = 0;
     program_page = 0;
     snapshot_active = true;
+    host_pause_requested = true;
+    qmk_pico_host_flash_request_pause();
+    return;
+  }
+
+  if (!qmk_pico_host_flash_is_paused()) {
+    return;
   }
 
   if (now < next_operation_us) {
@@ -251,6 +280,7 @@ void qmk_pico_flash_eeprom_task(void) {
       report_error(PICO_ERROR_IO);
       snapshot_active = false;
       retry_after_us = now + FLASH_RETRY_DELAY_US;
+      resume_host_after_flash();
       return;
     }
 
@@ -264,6 +294,7 @@ void qmk_pico_flash_eeprom_task(void) {
     } else {
       dirty_since_us = now;
     }
+    resume_host_after_flash();
     return;
   }
 
@@ -273,6 +304,7 @@ void qmk_pico_flash_eeprom_task(void) {
     report_error(result);
     snapshot_active = false;
     retry_after_us = time_us_64() + FLASH_RETRY_DELAY_US;
+    resume_host_after_flash();
     return;
   }
 
