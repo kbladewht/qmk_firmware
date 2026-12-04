@@ -128,6 +128,10 @@ void tuh_mount_cb(uint8_t dev_addr) {
     }
 }
 
+void tuh_umount_cb(uint8_t dev_addr) {
+    xprintf("USB tuh_umount_cb is called:%d\n", dev_addr);
+}
+
 void tuh_hid_mount_cb(uint8_t dev_addr, uint8_t instance, uint8_t const* desc_report, uint16_t desc_len) {
     xprintf("HID is mounted:%d:%d\n", dev_addr, instance);
     parse_report_descriptor((dev_addr * 16) + instance, desc_report, desc_len);

@@ -31,7 +31,7 @@ void housekeeping_task_user(void) {
     static uint32_t last_heartbeat = 0;
     static uint32_t heartbeat_seq  = 0;
 
-    if (timer_elapsed32(last_heartbeat) >= 1000) {
+    if (timer_elapsed32(last_heartbeat) >= 10000) {
         last_heartbeat = timer_read32();
         uprintf("[C0#%u] heartbeat\n", (unsigned int)++heartbeat_seq);
     }

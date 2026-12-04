@@ -44,84 +44,32 @@ static uint32_t count22 = 0;
 #include "rasi_cb.h"
 #define TIMEOUT 5000 // 5秒 = 5000毫秒
 
-uint32_t    last_trigger_time = 0; // 上次触发的时间
-extern void startKeyTest(void);
-#ifdef START_IO
-void        check_and_trigger_event(void) {
-    uint32_t current_time = timer_read(); // 获取当前时间
 
-    bool btn_status = gpio_read_pin(START_IO);
-    if (btn_status == false) { // false 是探测是否这个开关接地 了
-        // 如果当前时间与上次触发时间差超过5秒，则触发
-        if ((current_time - last_trigger_time) > TIMEOUT) {
-            startKeyTest();
-            last_trigger_time = current_time; // 更新上次触发时间
-
-            xprintf("Manual Trigger Started effect.... \n");
-        }
-    }
-}
-#endif
-extern void     writeHighPinInOD(pin_t pin);
-extern uint32_t testCount;
-extern void     start_trigger(bool pressDown);
 extern uint32_t live_count_qf;
 uint32_t        live_count_qf_last = 0;
 
-static THD_WORKING_AREA(wa_c1_heartbeat, 256);
+static THD_WORKING_AREA(wa_c1_heartbeat, 1024);
 
 static THD_FUNCTION(c1_heartbeat, arg) {
     (void)arg;
     uint32_t seq = 0;
 
+    xprintf("[C1#0] heartbeat thread start\n");
+
     while (true) {
         xprintf("[C1#%u] alive count=%u qf=%u\n", (unsigned int)++seq, (unsigned int)count22, (unsigned int)live_count_qf);
-        chThdSleepMilliseconds(1000);
+        chThdSleepMilliseconds(5000);
     }
 }
 
 static THD_WORKING_AREA(wa_c1_main_task_wrapper, 2048);
 uint32_t preTestCnt = 0;
 static THD_FUNCTION(c1_main_task_wrapper, arg) {
-    static systime_t last_check = 0;
+    static systime_t last_check      = 0;
+    static bool      no_device_warned = false;
 
     while (1) {
         count22++;
-#ifdef QF_DELAY_TEST
-        check_and_trigger_event();
-
-        if (count22 % 10000 == 0) {
-            writeHighPinInOD(START_IO);
-            // uint8_t manual_trigger_btn = gpio_read_pin(START_IO);
-            uint8_t status3157 = gpio_read_pin(CONTROL_3157_IO);
-
-            // xprintf("core1 seq/start 3157 status is  %ld/%d \n",count22/10000,status3157);
-            extern volatile uint8_t startFlag;
-            if (testCount < 204 && testCount > 0 && startFlag) {
-                if (preTestCnt == 0) {
-                    preTestCnt = testCount;
-                } else {
-                    if (preTestCnt == testCount) {
-                        if (status3157 == 0) {
-                            testCount--;
-                            start_trigger(true);
-                            xprintf("Need retrigger press down");
-                        } else {
-                            testCount--;
-                            start_trigger(false);
-                            xprintf("Need retrigger press up");
-                        }
-                    } else {
-                        preTestCnt = testCount;
-                    }
-                }
-                // if(status3157 == 0){
-                //   //  testCount--;
-                //    // start_trigger(true);
-                // }
-            }
-        }
-#endif
 
 
         systime_t now = chVTGetSystemTimeX();
@@ -130,13 +78,11 @@ static THD_FUNCTION(c1_main_task_wrapper, arg) {
 
             if (live_count_qf != live_count_qf_last) {
                 xprintf("[C1] qf changed %u -> %u\n", (unsigned int)live_count_qf_last, (unsigned int)live_count_qf);
-                live_count_qf_last = live_count_qf;
-            } else if (count22 > 80000) {
-                xprintf("[C1] no device detected, reset MCU\n");
-#ifdef HOT_PLUG_QF
-                mcu_reset();
-                count22 = 0;
-#endif
+                live_count_qf_last  = live_count_qf;
+                no_device_warned = false;
+            } else if (count22 > 80000 && !no_device_warned) {
+                xprintf("[C1] no device detected, reset disabled\n");
+                no_device_warned = true;
             }
         }
 
@@ -150,7 +96,7 @@ void c1_main(void) {
     chSysWaitSystemState(ch_sys_running);
     chInstanceObjectInit(&ch1, &ch_core1_cfg);
     chSysUnlock();
-    chThdCreateStatic(wa_c1_heartbeat, sizeof(wa_c1_heartbeat), NORMALPRIO, c1_heartbeat, NULL);
+    chThdCreateStatic(wa_c1_heartbeat, sizeof(wa_c1_heartbeat), NORMALPRIO + 2, c1_heartbeat, NULL);
     uprintf("Keyboard report\n");
 
     // USB host stack uses PIO and DMA
