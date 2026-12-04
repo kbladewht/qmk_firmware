@@ -1,0 +1,5 @@
+D:/project/GitHub/qmk_firmware2350github/.build_official_host/pioasm-install/pioasm/pioasm.exe
+D:/project/GitHub/qmk_firmware2350github/.build_official_host/pioasm-install/pioasm/pioasmTargets.cmake
+D:/project/GitHub/qmk_firmware2350github/.build_official_host/pioasm-install/pioasm/pioasmTargets-release.cmake
+D:/project/GitHub/qmk_firmware2350github/.build_official_host/pioasm-install/pioasm/pioasmConfig.cmake
+D:/project/GitHub/qmk_firmware2350github/.build_official_host/pioasm-install/pioasm/pioasmConfigVersion.cmake

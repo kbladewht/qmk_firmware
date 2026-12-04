@@ -2,17 +2,17 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "c1.h"
-#include "print.h"
 #include "tusb.h"
 #include "pio_usb.h"
 #include "pio_usb_ll.h"
-#include "hardware/gpio.h"
-#include "hardware/pio.h"
-#include "sdk_compat.h"
 #include "hardware/sync.h"
 #include "pico/time.h"
 
 static alarm_pool_t *dummy_alarm_pool = (alarm_pool_t *)1;
+
+alarm_pool_t *alarm_pool_get_default(void) {
+    return dummy_alarm_pool;
+}
 
 alarm_pool_t *alarm_pool_create(uint num_alarms, uint irq_num) {
     (void)num_alarms;
@@ -63,40 +63,15 @@ bool pio_usb_host_endpoint_abort_transfer(uint8_t root_idx,
     return false;
 }
 
-// Initialize USB host stack on core1
+// Initialize USB host stack on core1, identical to the official example.
 void c1_usbh(void) {
     pio_usb_configuration_t pio_cfg = PIO_USB_DEFAULT_CONFIG;
 
     tuh_configure(1, TUH_CFGID_RPI_PIO_USB_CONFIGURATION, &pio_cfg);
-
-    bool const initialized = tuh_init(1);
-    root_port_t *root      = PIO_USB_ROOT_PORT(0);
-
-    uprintf("c1_usbh init=%u tuh=%u root=%u dp=%u dm=%u fn=%u/%u dir=%u/%u\n", initialized, tuh_inited(), root->initialized, pio_cfg.pin_dp, root->pin_dm, gpio_get_function(root->pin_dp), gpio_get_function(root->pin_dm), gpio_get_dir(root->pin_dp), gpio_get_dir(root->pin_dm));
+    tuh_init(1);
 }
 
 // USB host stack main task
 void c1_main_task(void) {
     tuh_task();
 }
-
-// extern void bootloader_jump(void) ;
-// #include "raw_hid.h"
-// // Keyboard level code can override this to handle custom messages from VIA.
-// // See raw_hid_receive() implementation.
-// // DO NOT call raw_hid_send() in the override function.
-// void raw_hid_receive_kb(uint8_t *data, uint8_t length) {
-//     uint8_t *command_id = &(data[0]);
-//     //*command_id         = id_unhandled;
-
-//     // NRF_LOG_INFO("data[0] is 3 *************** %d",data[0]);
-//     switch (*command_id) {
-//         case 0x0B:
-//             raw_hid_send(data, length);
-//             bootloader_jump();
-//             break;
-
-//         default:
-//             break;
-//     }
-// }
