@@ -46,6 +46,8 @@
 #include "joystick_hid.h"
 #include "rgb_led.h"
 
+#define QMK_STARTUP_DELAY_MS 10000u
+
 void qmk_pico_core_init(void);
 void qmk_pico_core_task(void);
 void qmk_pico_raw_hid_task(void);
@@ -192,6 +194,16 @@ int main(void) {
   sleep_ms(100);
   // init device stack on native usb (roothub port0)
   tud_init(0);
+
+  uint64_t const qmk_start_deadline =
+      time_us_64() + ((uint64_t)QMK_STARTUP_DELAY_MS * 1000u);
+  while (time_us_64() < qmk_start_deadline) {
+    tud_task();
+    rgb_led_task();
+    tud_cdc_write_flush();
+    sleep_ms(1);
+  }
+
   qmk_pico_core_init();
 
   while (true) {
