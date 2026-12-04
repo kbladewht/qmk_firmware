@@ -243,15 +243,15 @@ int main(void) {
 
   rgb_led_init();
 
-  multicore_reset_core1();
-  // all USB task run in core1
-  multicore_launch_core1(core1_main);
-
-  sleep_ms(100);
-  // init device stack on native usb (roothub port0)
+  // Initialize native USB Device before starting the independent PIO USB Host.
+  uint64_t const usb_init_started_us = time_us_64();
   if (!tud_init(0)) {
     panic("USB device init failed");
   }
+
+  multicore_reset_core1();
+  // PIO USB Host tasks run in core1; native USB Device remains on core0.
+  multicore_launch_core1(core1_main);
 
   while (!tud_mounted()) {
     tud_task();
@@ -261,11 +261,17 @@ int main(void) {
   }
 
   qmk_pico_core_init();
+  uint32_t const qmk_start_elapsed_ms =
+      (uint32_t)((time_us_64() - usb_init_started_us) / 1000u);
 
   while (true) {
     tud_task(); // tinyusb device task
     if (qmk_start_log_pending && tud_cdc_n_connected(0)) {
-      tud_cdc_write_str("[QMK] USB configured; core0 started\r\n");
+      char message[72];
+      int const length = snprintf(message, sizeof(message),
+                                  "[QMK] core0 started after %lu ms (USB configured)\r\n",
+                                  (unsigned long)qmk_start_elapsed_ms);
+      if (length > 0) tud_cdc_write(message, (uint32_t)length);
       qmk_start_log_pending = false;
     }
     qmk_pico_core_task();
