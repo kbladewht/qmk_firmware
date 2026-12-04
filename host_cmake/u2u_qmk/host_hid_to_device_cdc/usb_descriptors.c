@@ -110,6 +110,9 @@ uint8_t const desc_hid_console_report[] =
   0x95, 0x20,             // Report Count (32)
   0x75, 0x08,             // Report Size (8)
   0x81, 0x02,             // Input (Data, Variable, Absolute)
+  0x09, 0x76,             // Usage (Console Ready)
+  0x95, 0x01,             // Report Count (1)
+  0x91, 0x02,             // Output (Data, Variable, Absolute)
   0xC0                    // End Collection
 };
 

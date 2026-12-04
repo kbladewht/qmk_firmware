@@ -343,6 +343,13 @@ void tud_hid_set_report_cb(uint8_t instance, uint8_t report_id,
                            hid_report_type_t report_type, uint8_t const* buffer,
                            uint16_t bufsize)
 {
+  if (instance == 2 && report_id == 0 &&
+      report_type == HID_REPORT_TYPE_OUTPUT && bufsize == 1 &&
+      buffer[0] == QMK_PICO_CONSOLE_READY_TOKEN) {
+    qmk_pico_console_client_ready();
+    return;
+  }
+
   if (instance != 1 || report_id != 0 ||
       report_type != HID_REPORT_TYPE_OUTPUT || bufsize != 32) {
     return;

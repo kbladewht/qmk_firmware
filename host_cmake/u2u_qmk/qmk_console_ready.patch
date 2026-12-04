@@ -1,0 +1,19 @@
+--- a/qmk_cli/subcommands/console.py
++++ b/qmk_cli/subcommands/console.py
+@@ -23,6 +23,8 @@ LOG_COLOR = {
+     ],
+ }
+ 
++QMK_CONSOLE_READY_TOKEN = 0xA5
++
+ KNOWN_BOOTLOADERS = {
+     # VID  ,  PID
+     ('03EB', '2045'): 'lufa-ms: LUFA Mass Storage Bootloader',
+@@ -131,6 +133,7 @@ class MonitorDevice(object):
+         self.hid_device = hid_device
+         self.numeric = numeric
+         self.device = self.hid.Device(path=hid_device['path'])
++        self.device.write([0, QMK_CONSOLE_READY_TOKEN])
+         self.current_line = ''
+ 
+         cli.log.info('Console Connected: %(color)s%(manufacturer_string)s %(product_string)s{style_reset_all} (%(color)s%(vendor_id)04X:%(product_id)04X:%(index)d{style_reset_all})', hid_device)
