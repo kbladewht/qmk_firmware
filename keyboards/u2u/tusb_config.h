@@ -35,7 +35,7 @@
 // COMMON CONFIGURATION
 //--------------------------------------------------------------------
 
-#define CFG_TUSB_OS               OPT_OS_CUSTOM
+#define CFG_TUSB_OS               OPT_OS_PICO
 #define CFG_TUSB_MCU              OPT_MCU_RP2040
 
 #define CFG_TUSB_DEBUG 0
@@ -71,7 +71,7 @@
 //--------------------------------------------------------------------
 
 // Size of buffer to hold descriptors and other data used for enumeration
-#define CFG_TUH_ENUMERATION_BUFSIZE 256
+#define CFG_TUH_ENUMERATION_BUFSIZE 512
 
 #define CFG_TUH_HUB                 1
 // max device support (excluding hub device)

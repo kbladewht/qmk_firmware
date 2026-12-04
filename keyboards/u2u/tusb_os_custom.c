@@ -24,6 +24,10 @@ osal_mutex_t osal_mutex_create(osal_mutex_def_t *mdef) {
     return mdef;
 }
 
+void osal_mutex_delete(osal_mutex_t mutex_hdl) {
+    (void)mutex_hdl;
+}
+
 #include <stdarg.h>
 
 static char     debug_buffer[(1 << 12)];

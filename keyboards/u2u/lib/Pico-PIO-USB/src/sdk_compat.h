@@ -38,7 +38,7 @@ static __always_inline uint rp2350_gpio_get_function(uint pin) {
 }
 
 static __always_inline bool rp2350_gpio_get(uint pin) {
-    return (RP2350_IO_BANK0[pin].STATUS >> 17u) & 1u;
+    return (RP2350_IO_BANK0[pin].STATUS >> 2u) & 1u;
 }
 
 static __always_inline void rp2350_gpio_pull_down(uint pin) {

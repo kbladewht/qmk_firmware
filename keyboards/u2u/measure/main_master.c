@@ -52,8 +52,6 @@ void send_system_qf(uint16_t report) {
     send_system(report);
 }
 // 提前check usb
-#include "tusb.h"
-#include "device/usbd.h"
 void pre_check_usb_status(void) {
     if (USB_DRIVER.state == USB_SUSPENDED) {
         if (suspend_wakeup_condition()) {

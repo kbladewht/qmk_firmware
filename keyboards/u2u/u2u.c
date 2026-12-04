@@ -7,10 +7,14 @@
 #include "debug.h"
 #include "print.h"
 #include "timer.h"
+#include "ull/c1.h"
 // #include "oled_driver.h"
+
+volatile bool c1_clock_ready = false;
 
 void keyboard_pre_init_kb(void) {
     set_sys_clock_khz(120000, true);
+    c1_clock_ready = true;
     keyboard_pre_init_user();
 }
 

@@ -3,6 +3,10 @@
 
 #pragma once
 
+#include <stdbool.h>
+
+extern volatile bool c1_clock_ready;
+
 void c1_main_task(void);
 void c1_usbh(void);
 void c1_start_timer(void);

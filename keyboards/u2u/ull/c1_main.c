@@ -8,7 +8,8 @@
 #include "host/hcd.h"
 
 // 1ms repeat timer for USB frame
-extern void pio_usb_host_frame(void);
+extern void     pio_usb_host_frame(void);
+extern volatile uint32_t pio_usb_dbg_frame_count;
 
 static virtual_timer_t vt;
 static uint32_t        next_sof;
@@ -41,11 +42,12 @@ static THD_FUNCTION(c1_status, arg) {
     while (1) {
         uint8_t hid_count = tuh_hid_instance_count(1);
         uint8_t protocol  = hid_count ? tuh_hid_interface_protocol(1, 0) : 0xff;
-        xprintf("[QMK-HOST] conn=%u mounted=%u hid=%u proto=%u\n",
+        xprintf("[QMK-HOST] conn=%u mounted=%u hid=%u proto=%u sof=%u\n",
                 (unsigned int)hcd_port_connect_status(1),
                 (unsigned int)tuh_mounted(1),
                 (unsigned int)hid_count,
-                (unsigned int)protocol);
+                (unsigned int)protocol,
+                (unsigned int)pio_usb_dbg_frame_count);
         chThdSleepMilliseconds(2000);
     }
 }
@@ -57,6 +59,9 @@ void c1_main(void) {
     chSysUnlock();
 
     chThdSleepMilliseconds(10);
+    while (!c1_clock_ready) {
+        chThdSleepMilliseconds(1);
+    }
 
     rp_peripheral_unreset(RESETS_ALLREG_PIO0);
     rp_peripheral_unreset(RESETS_ALLREG_PIO1);

@@ -296,7 +296,10 @@ static bool __no_inline_not_in_flash_func(sof_timer)(repeating_timer_t *_rt) {
   return true;
 }
 
+volatile uint32_t pio_usb_dbg_frame_count = 0;
+
 void pio_usb_host_frame(void) {
+  pio_usb_dbg_frame_count++;
   sof_timer(NULL);
 }
 

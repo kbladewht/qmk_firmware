@@ -33,6 +33,7 @@
 typedef uint8_t osal_mutex_def_t, *osal_mutex_t;
 void osal_task_delay(uint32_t msec);
 osal_mutex_t osal_mutex_create(osal_mutex_def_t* mdef);
+void osal_mutex_delete(osal_mutex_t mutex_hdl);
 bool osal_mutex_lock (osal_mutex_t mutex_hdl, uint32_t msec);
 bool osal_mutex_unlock(osal_mutex_t mutex_hdl);
 
@@ -69,6 +70,11 @@ TU_ATTR_ALWAYS_INLINE static inline osal_queue_t osal_queue_create(osal_queue_de
   tu_fifo_clear(&qdef->ff);
   osal_mutex_create(&qdef->mutex);
   return (osal_queue_t) qdef;
+}
+
+TU_ATTR_ALWAYS_INLINE static inline bool osal_queue_delete(osal_queue_t qhdl) {
+  (void) qhdl;
+  return true;
 }
 
 TU_ATTR_ALWAYS_INLINE static inline bool osal_queue_receive(osal_queue_t qhdl, void* data, uint32_t msec)
