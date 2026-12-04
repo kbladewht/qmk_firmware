@@ -13,7 +13,7 @@
          self.hid_device = hid_device
          self.numeric = numeric
          self.device = self.hid.Device(path=hid_device['path'])
-+        self.device.write([0, QMK_CONSOLE_READY_TOKEN])
++        self.device.write(bytes([0, QMK_CONSOLE_READY_TOKEN]))
          self.current_line = ''
  
          cli.log.info('Console Connected: %(color)s%(manufacturer_string)s %(product_string)s{style_reset_all} (%(color)s%(vendor_id)04X:%(product_id)04X:%(index)d{style_reset_all})', hid_device)
