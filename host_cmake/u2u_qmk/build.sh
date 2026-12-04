@@ -7,6 +7,12 @@ BUILD_DIR="$REPO_ROOT/build_out/u2u_qmk"
 
 : "${PICO_SDK_PATH:?PICO_SDK_PATH must be set}"
 
+cd "$REPO_ROOT"
+
+qmk compile -kb u2u/ull/v17 -km core0test \
+    -e BUILD_DIR=build_out/qmk_core0 \
+    -e SILENT=true -j 8
+
 cmake -S "$SCRIPT_DIR" -B "$BUILD_DIR" -DPICO_BOARD=pico2 -G "Unix Makefiles"
 cmake --build "$BUILD_DIR" -j 8
 

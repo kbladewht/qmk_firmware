@@ -46,6 +46,9 @@
 #include "joystick_hid.h"
 #include "rgb_led.h"
 
+void qmk_pico_core_init(void);
+void qmk_pico_core_task(void);
+
 //--------------------------------------------------------------------+
 // MACRO CONSTANT TYPEDEF PROTYPES
 //--------------------------------------------------------------------+
@@ -178,9 +181,11 @@ int main(void) {
   sleep_ms(100);
   // init device stack on native usb (roothub port0)
   tud_init(0);
+  qmk_pico_core_init();
 
   while (true) {
     tud_task(); // tinyusb device task
+    qmk_pico_core_task();
     rgb_led_task();
     tud_cdc_write_flush();
   }

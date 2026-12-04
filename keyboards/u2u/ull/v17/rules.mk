@@ -1,4 +1,3 @@
-SRC += c1_main.c c1_usbh.c  rasi_cb.c
 CUSTOM_MATRIX = lite
 POINTING_DEVICE_DRIVER = custom
 
