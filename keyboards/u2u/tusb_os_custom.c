@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "ch.h"
+#include "print.h"
 #include "tusb_os_custom.h"
 
 void osal_task_delay(uint32_t msec) {
@@ -62,7 +63,7 @@ int tusb_debug_printf(const char *format, ...) {
 
 void tusb_print_debug_buffer(void) {
     while (read_index != write_index) {
-        printf("%c", debug_buffer[read_index]);
+        xprintf("%c", debug_buffer[read_index]);
         read_index = (read_index + 1) & (sizeof(debug_buffer) - 1);
     }
 }

@@ -8,6 +8,8 @@
 #include "print.h"
 #include "timer.h"
 #include "ull/c1.h"
+
+extern void tusb_print_debug_buffer(void);
 // #include "oled_driver.h"
 
 volatile bool c1_clock_ready = false;
@@ -34,6 +36,8 @@ void keyboard_init_user(void) {
 void housekeeping_task_user(void) {
     static uint32_t last_heartbeat = 0;
     static uint32_t heartbeat_seq  = 0;
+
+    tusb_print_debug_buffer();
 
     if (timer_elapsed32(last_heartbeat) >= 10000) {
         last_heartbeat = timer_read32();

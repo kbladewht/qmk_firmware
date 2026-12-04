@@ -16,10 +16,10 @@ typedef struct {
 #define RP2350_GPIO_FUNCSEL_BITS 0x0000001fu
 #define RP2350_GPIO_INOVER_BITS  0x00030000u
 #define RP2350_GPIO_INOVER_LSB   16u
-#define RP2350_GPIO_OEOVER_BITS  0x00003000u
-#define RP2350_GPIO_OEOVER_LSB   12u
-#define RP2350_GPIO_OUT_OVER_BITS 0x00000300u
-#define RP2350_GPIO_OUT_OVER_LSB  8u
+#define RP2350_GPIO_OEOVER_BITS  0x0000c000u
+#define RP2350_GPIO_OEOVER_LSB   14u
+#define RP2350_GPIO_OUT_OVER_BITS 0x00003000u
+#define RP2350_GPIO_OUT_OVER_LSB  12u
 
 #define RP2350_PAD_SLEWFAST 0x00000001u
 #define RP2350_PAD_PDE      0x00000004u
@@ -38,7 +38,7 @@ static __always_inline uint rp2350_gpio_get_function(uint pin) {
 }
 
 static __always_inline bool rp2350_gpio_get(uint pin) {
-    return (RP2350_IO_BANK0[pin].STATUS >> 2u) & 1u;
+    return (RP2350_IO_BANK0[pin].STATUS >> 17u) & 1u;
 }
 
 static __always_inline void rp2350_gpio_pull_down(uint pin) {

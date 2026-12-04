@@ -1,0 +1,7 @@
+{
+	"InstallScripts" : 
+	[
+		"D:/project/GitHub/qmk_firmware2350github/.build_qmk_cmake_host/pioasm/cmake_install.cmake"
+	],
+	"Parallel" : false
+}
