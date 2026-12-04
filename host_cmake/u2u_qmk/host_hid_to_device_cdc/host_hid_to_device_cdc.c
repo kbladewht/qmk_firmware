@@ -268,7 +268,7 @@ int main(void) {
 
   while (true) {
     tud_task(); // tinyusb device task
-    if (qmk_start_log_pending && tud_cdc_n_connected(0)) {
+    if (qmk_start_log_pending) {
       char message[72];
       int const length = snprintf(message, sizeof(message),
                                   "[QMK] core0 started after %lu ms (USB configured)\r\n",
