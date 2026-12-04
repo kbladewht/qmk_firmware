@@ -24,7 +24,7 @@ set_source_files_properties("${pio_usb_hcd}" PROPERTIES
 )
 
 target_compile_definitions(${target_name} PRIVATE PIO_USB_USE_TINYUSB)
-target_include_directories(${target_name} PRIVATE "${host_source_dir}" "${qmk_hooks_dir}")
+target_include_directories(${target_name} PRIVATE "${host_source_dir}")
 target_link_libraries(${target_name} PRIVATE pico_stdlib pico_flash pico_pio_usb hardware_pio tinyusb_device tinyusb_host)
 
 target_link_options(${target_name} PRIVATE -Xlinker --print-memory-usage)

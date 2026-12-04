@@ -45,7 +45,6 @@
 #include "host/hcd.h"
 #include "joystick_hid.h"
 #include "rgb_led.h"
-#include "qmk_hooks.h"
 
 //--------------------------------------------------------------------+
 // MACRO CONSTANT TYPEDEF PROTYPES
@@ -179,11 +178,9 @@ int main(void) {
   sleep_ms(100);
   // init device stack on native usb (roothub port0)
   tud_init(0);
-  qmk_hooks_init();
 
   while (true) {
     tud_task(); // tinyusb device task
-    qmk_hooks_task();
     rgb_led_task();
     tud_cdc_write_flush();
   }
