@@ -12,6 +12,7 @@
 # Build artifacts
 .clang_complete
 .build/
+build_out/
 *.elf
 *.log
 *.lss
@@ -63,6 +64,7 @@ quantum/version.h
 build/
 cmake-build-debug
 CMakeLists.txt
+!/host_cmake/**/CMakeLists.txt
 *.pdf
 *.zip
 .env

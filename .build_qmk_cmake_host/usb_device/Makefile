@@ -1688,6 +1688,30 @@ D_/project/GitHub/Pico-PIO-USB_offical/pico-sdk/src/rp2_common/pico_fix/rp2040_u
 	cd D:/project/GitHub/qmk_firmware2350github/.build_qmk_cmake_host && $(MAKE) $(MAKESILENT) -f usb_device/CMakeFiles/usb_device.dir/build.make usb_device/CMakeFiles/usb_device.dir/D_/project/GitHub/Pico-PIO-USB_offical/pico-sdk/src/rp2_common/pico_fix/rp2040_usb_device_enumeration/rp2040_usb_device_enumeration.c.s
 .PHONY : D_/project/GitHub/Pico-PIO-USB_offical/pico-sdk/src/rp2_common/pico_fix/rp2040_usb_device_enumeration/rp2040_usb_device_enumeration.c.s
 
+D_/project/GitHub/Pico-PIO-USB_offical/pico-sdk/src/rp2_common/pico_flash/flash.obj: D_/project/GitHub/Pico-PIO-USB_offical/pico-sdk/src/rp2_common/pico_flash/flash.c.obj
+.PHONY : D_/project/GitHub/Pico-PIO-USB_offical/pico-sdk/src/rp2_common/pico_flash/flash.obj
+
+# target to build an object file
+D_/project/GitHub/Pico-PIO-USB_offical/pico-sdk/src/rp2_common/pico_flash/flash.c.obj:
+	cd D:/project/GitHub/qmk_firmware2350github/.build_qmk_cmake_host && $(MAKE) $(MAKESILENT) -f usb_device/CMakeFiles/usb_device.dir/build.make usb_device/CMakeFiles/usb_device.dir/D_/project/GitHub/Pico-PIO-USB_offical/pico-sdk/src/rp2_common/pico_flash/flash.c.obj
+.PHONY : D_/project/GitHub/Pico-PIO-USB_offical/pico-sdk/src/rp2_common/pico_flash/flash.c.obj
+
+D_/project/GitHub/Pico-PIO-USB_offical/pico-sdk/src/rp2_common/pico_flash/flash.i: D_/project/GitHub/Pico-PIO-USB_offical/pico-sdk/src/rp2_common/pico_flash/flash.c.i
+.PHONY : D_/project/GitHub/Pico-PIO-USB_offical/pico-sdk/src/rp2_common/pico_flash/flash.i
+
+# target to preprocess a source file
+D_/project/GitHub/Pico-PIO-USB_offical/pico-sdk/src/rp2_common/pico_flash/flash.c.i:
+	cd D:/project/GitHub/qmk_firmware2350github/.build_qmk_cmake_host && $(MAKE) $(MAKESILENT) -f usb_device/CMakeFiles/usb_device.dir/build.make usb_device/CMakeFiles/usb_device.dir/D_/project/GitHub/Pico-PIO-USB_offical/pico-sdk/src/rp2_common/pico_flash/flash.c.i
+.PHONY : D_/project/GitHub/Pico-PIO-USB_offical/pico-sdk/src/rp2_common/pico_flash/flash.c.i
+
+D_/project/GitHub/Pico-PIO-USB_offical/pico-sdk/src/rp2_common/pico_flash/flash.s: D_/project/GitHub/Pico-PIO-USB_offical/pico-sdk/src/rp2_common/pico_flash/flash.c.s
+.PHONY : D_/project/GitHub/Pico-PIO-USB_offical/pico-sdk/src/rp2_common/pico_flash/flash.s
+
+# target to generate assembly for a file
+D_/project/GitHub/Pico-PIO-USB_offical/pico-sdk/src/rp2_common/pico_flash/flash.c.s:
+	cd D:/project/GitHub/qmk_firmware2350github/.build_qmk_cmake_host && $(MAKE) $(MAKESILENT) -f usb_device/CMakeFiles/usb_device.dir/build.make usb_device/CMakeFiles/usb_device.dir/D_/project/GitHub/Pico-PIO-USB_offical/pico-sdk/src/rp2_common/pico_flash/flash.c.s
+.PHONY : D_/project/GitHub/Pico-PIO-USB_offical/pico-sdk/src/rp2_common/pico_flash/flash.c.s
+
 D_/project/GitHub/Pico-PIO-USB_offical/pico-sdk/src/rp2_common/pico_float/float_conv_m33.obj: D_/project/GitHub/Pico-PIO-USB_offical/pico-sdk/src/rp2_common/pico_float/float_conv_m33.S.obj
 .PHONY : D_/project/GitHub/Pico-PIO-USB_offical/pico-sdk/src/rp2_common/pico_float/float_conv_m33.obj
 
@@ -2435,6 +2459,9 @@ help:
 	@echo "... D_/project/GitHub/Pico-PIO-USB_offical/pico-sdk/src/rp2_common/pico_fix/rp2040_usb_device_enumeration/rp2040_usb_device_enumeration.obj"
 	@echo "... D_/project/GitHub/Pico-PIO-USB_offical/pico-sdk/src/rp2_common/pico_fix/rp2040_usb_device_enumeration/rp2040_usb_device_enumeration.i"
 	@echo "... D_/project/GitHub/Pico-PIO-USB_offical/pico-sdk/src/rp2_common/pico_fix/rp2040_usb_device_enumeration/rp2040_usb_device_enumeration.s"
+	@echo "... D_/project/GitHub/Pico-PIO-USB_offical/pico-sdk/src/rp2_common/pico_flash/flash.obj"
+	@echo "... D_/project/GitHub/Pico-PIO-USB_offical/pico-sdk/src/rp2_common/pico_flash/flash.i"
+	@echo "... D_/project/GitHub/Pico-PIO-USB_offical/pico-sdk/src/rp2_common/pico_flash/flash.s"
 	@echo "... D_/project/GitHub/Pico-PIO-USB_offical/pico-sdk/src/rp2_common/pico_float/float_conv_m33.obj"
 	@echo "... D_/project/GitHub/Pico-PIO-USB_offical/pico-sdk/src/rp2_common/pico_float/float_math.obj"
 	@echo "... D_/project/GitHub/Pico-PIO-USB_offical/pico-sdk/src/rp2_common/pico_float/float_math.i"

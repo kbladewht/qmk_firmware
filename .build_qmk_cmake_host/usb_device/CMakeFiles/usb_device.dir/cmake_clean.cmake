@@ -130,6 +130,8 @@ file(REMOVE_RECURSE
   "CMakeFiles/usb_device.dir/D_/project/GitHub/Pico-PIO-USB_offical/pico-sdk/src/rp2_common/pico_double/double_sci_m33.S.obj"
   "CMakeFiles/usb_device.dir/D_/project/GitHub/Pico-PIO-USB_offical/pico-sdk/src/rp2_common/pico_fix/rp2040_usb_device_enumeration/rp2040_usb_device_enumeration.c.obj"
   "CMakeFiles/usb_device.dir/D_/project/GitHub/Pico-PIO-USB_offical/pico-sdk/src/rp2_common/pico_fix/rp2040_usb_device_enumeration/rp2040_usb_device_enumeration.c.obj.d"
+  "CMakeFiles/usb_device.dir/D_/project/GitHub/Pico-PIO-USB_offical/pico-sdk/src/rp2_common/pico_flash/flash.c.obj"
+  "CMakeFiles/usb_device.dir/D_/project/GitHub/Pico-PIO-USB_offical/pico-sdk/src/rp2_common/pico_flash/flash.c.obj.d"
   "CMakeFiles/usb_device.dir/D_/project/GitHub/Pico-PIO-USB_offical/pico-sdk/src/rp2_common/pico_float/float_conv_m33.S.obj"
   "CMakeFiles/usb_device.dir/D_/project/GitHub/Pico-PIO-USB_offical/pico-sdk/src/rp2_common/pico_float/float_math.c.obj"
   "CMakeFiles/usb_device.dir/D_/project/GitHub/Pico-PIO-USB_offical/pico-sdk/src/rp2_common/pico_float/float_math.c.obj.d"

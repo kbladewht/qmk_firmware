@@ -96,6 +96,7 @@ usb_device/CMakeFiles/usb_device.dir/__/host_hid_to_device_cdc/host_hid_to_devic
  D:/project/GitHub/Pico-PIO-USB_offical/pico-sdk/src/rp2_common/hardware_boot_lock/include/hardware/boot_lock.h \
  D:/project/GitHub/Pico-PIO-USB_offical/pico-sdk/src/rp2350/hardware_structs/include/hardware/structs/bootram.h \
  D:/project/GitHub/Pico-PIO-USB_offical/pico-sdk/src/rp2350/hardware_regs/include/hardware/regs/bootram.h \
+ D:/project/GitHub/Pico-PIO-USB_offical/pico-sdk/src/rp2_common/pico_flash/include/pico/flash.h \
  D:/project/GitHub/qmk_firmware2350github/host_cmake/u2u_qmk/pico_pio_usb/src/pio_usb.h \
  D:/project/GitHub/qmk_firmware2350github/host_cmake/u2u_qmk/pico_pio_usb/src/pio_usb_configuration.h \
  D:/project/GitHub/qmk_firmware2350github/host_cmake/u2u_qmk/pico_pio_usb/src/usb_definitions.h \

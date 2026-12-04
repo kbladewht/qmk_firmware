@@ -37,6 +37,7 @@
 #include "pico/stdlib.h"
 #include "pico/multicore.h"
 #include "pico/bootrom.h"
+#include "pico/flash.h"
 #include "pico/time.h"
 
 #include "pio_usb.h"
@@ -77,6 +78,7 @@ static volatile uint8_t pio_usb_last_event_rhport;
 
 // core1: handle host events
 void core1_main() {
+  flash_safe_execute_core_init();
   sleep_ms(10);
 
   // Use tuh_configure() to pass pio configuration to the host stack
@@ -165,6 +167,7 @@ void core1_main() {
 int main(void) {
   // default 125MHz is not appropreate. Sysclock should be multiple of 12MHz.
   set_sys_clock_khz(120000, true);
+  flash_safe_execute_core_init();
 
   rgb_led_init();
 
