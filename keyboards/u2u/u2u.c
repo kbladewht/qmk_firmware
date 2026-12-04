@@ -5,7 +5,6 @@
 #include "pico/stdlib.h"
 #include "bootloader.h"
 #include "debug.h"
-#include "c1.h"
 // #include "oled_driver.h"
 
 void keyboard_pre_init_kb(void) {
@@ -22,15 +21,6 @@ __attribute__((weak)) void virtser_recv(uint8_t c) {
     }
 }
 
-bool backing_store_lock(void) {
-    c1_after_flash_operation();
-    return true;
-}
-
-bool backing_store_unlock(void) {
-    c1_before_flash_operation();
-    return true;
-}
 void keyboard_init_user(void) {
     // init_oled();  // 初始化 OLED
 }

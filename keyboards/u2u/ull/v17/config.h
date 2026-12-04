@@ -1,10 +1,5 @@
 #pragma once
 
-// override backing_store_lock/unlock to control core1
-#pragma weak backing_store_lock
-#pragma weak backing_store_unlock
-
-
 #define PIO_USB_DP_PIN_DEFAULT 12
 #define ENABLE_U2U
 #define KB_TEST_LED 16
