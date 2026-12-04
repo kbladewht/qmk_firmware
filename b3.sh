@@ -1,6 +1,11 @@
 #!/usr/bin/env bash
 set -e
 
-cd "$(dirname "$0")"
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+cd "$SCRIPT_DIR"
 
 qmk compile -kb handwired/onekey/rp2350 -km b3 -e MCU=RP2350 -j 8
+
+if [ "${AUTO_COPY:-1}" != "0" ]; then
+    "$SCRIPT_DIR/cp.sh" ".build/handwired_onekey_rp2350_b3.uf2"
+fi
