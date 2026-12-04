@@ -67,9 +67,24 @@ extern uint32_t testCount;
 extern void     start_trigger(bool pressDown);
 extern uint32_t live_count_qf;
 uint32_t        live_count_qf_last = 0;
+
+static THD_WORKING_AREA(wa_c1_heartbeat, 256);
+
+static THD_FUNCTION(c1_heartbeat, arg) {
+    (void)arg;
+    uint32_t seq = 0;
+
+    while (true) {
+        xprintf("[C1#%u] alive count=%u qf=%u\n", (unsigned int)++seq, (unsigned int)count22, (unsigned int)live_count_qf);
+        chThdSleepMilliseconds(1000);
+    }
+}
+
 static THD_WORKING_AREA(wa_c1_main_task_wrapper, 2048);
 uint32_t preTestCnt = 0;
 static THD_FUNCTION(c1_main_task_wrapper, arg) {
+    static systime_t last_check = 0;
+
     while (1) {
         count22++;
 #ifdef QF_DELAY_TEST
@@ -109,25 +124,20 @@ static THD_FUNCTION(c1_main_task_wrapper, arg) {
 #endif
 
 
- if(count22 % 50000==0 || count22<10){
-            xprintf("core1 seq is  %ld\n",count22/10000);
+        systime_t now = chVTGetSystemTimeX();
+        if (chTimeDiffX(last_check, now) >= TIME_MS2I(1000)) {
+            last_check = now;
 
             if (live_count_qf != live_count_qf_last) {
-                xprintf("Normal Heart Beat %ld,%ld\n", live_count_qf,live_count_qf_last);
+                xprintf("[C1] qf changed %u -> %u\n", (unsigned int)live_count_qf_last, (unsigned int)live_count_qf);
                 live_count_qf_last = live_count_qf;
-
-            }else{
-                if(count22 > 80000){
-                    xprintf("Live Counter same %ld,%ld no device detected,reset MCU \n", live_count_qf,live_count_qf_last);
-                    #ifdef HOT_PLUG_QF
-                    mcu_reset();
-                    count22=0;
-                    #endif
-                }else{
-                    xprintf("Init for first time %ld,%ld\n", live_count_qf,live_count_qf_last);
-                }
+            } else if (count22 > 80000) {
+                xprintf("[C1] no device detected, reset MCU\n");
+#ifdef HOT_PLUG_QF
+                mcu_reset();
+                count22 = 0;
+#endif
             }
-
         }
 
         c1_main_task();
@@ -140,6 +150,7 @@ void c1_main(void) {
     chSysWaitSystemState(ch_sys_running);
     chInstanceObjectInit(&ch1, &ch_core1_cfg);
     chSysUnlock();
+    chThdCreateStatic(wa_c1_heartbeat, sizeof(wa_c1_heartbeat), NORMALPRIO, c1_heartbeat, NULL);
     uprintf("Keyboard report\n");
 
     // USB host stack uses PIO and DMA

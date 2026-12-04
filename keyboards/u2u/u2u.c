@@ -5,6 +5,8 @@
 #include "pico/stdlib.h"
 #include "bootloader.h"
 #include "debug.h"
+#include "print.h"
+#include "timer.h"
 // #include "oled_driver.h"
 
 void keyboard_pre_init_kb(void) {
@@ -23,6 +25,16 @@ __attribute__((weak)) void virtser_recv(uint8_t c) {
 
 void keyboard_init_user(void) {
     // init_oled();  // 初始化 OLED
+}
+
+void housekeeping_task_user(void) {
+    static uint32_t last_heartbeat = 0;
+    static uint32_t heartbeat_seq  = 0;
+
+    if (timer_elapsed32(last_heartbeat) >= 1000) {
+        last_heartbeat = timer_read32();
+        uprintf("[C0#%u] heartbeat\n", (unsigned int)++heartbeat_seq);
+    }
 }
 
 void __attribute__((noreturn)) panic(const char *fmt, ...) {
