@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+set -e
+
+cd "$(dirname "$0")"
+
+qmk compile -kb handwired/onekey/rp2350 -km b3 -e MCU=RP2350 -j 8
