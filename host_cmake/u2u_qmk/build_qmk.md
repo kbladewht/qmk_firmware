@@ -1,0 +1,72 @@
+# `build.sh` 编译设计说明
+
+`build.sh` 用于把 QMK 的键盘与 VIA 功能，和本项目的 RP2350 USB Host/Device 固件组合成一个可刷写的 UF2。它不是单独调用 QMK 的常规编译流程：脚本分两阶段构建，先生成 QMK 对象文件，再由 Pico SDK 完成最终固件链接。
+
+## 两阶段构建
+
+### 1. 编译 QMK 部分
+
+脚本先运行：
+
+```sh
+qmk compile -kb u2u/ull/v17 -km core0test \
+    -e BUILD_DIR=build_out/qmk_core0 \
+    -e SILENT=true -j 8
+```
+
+这一步用 `u2u/ull/v17` 键盘和 `core0test` keymap 配置编译 QMK，并将构建产物放到 `build_out/qmk_core0`。`core0test` 启用 VIA、Raw HID 和自定义 EEPROM 后端；最终固件会在 **core0** 调用 QMK 的键盘初始化及任务函数。
+
+### 2. 链接 Pico USB 固件
+
+然后脚本在 `host_cmake/u2u_qmk` 下运行 CMake，选择 `PICO_BOARD=pico2`，再构建 `usb_device`。顶层 [CMakeLists.txt](./CMakeLists.txt) 导入 Pico SDK、PIO USB 代码和 USB 固件目标；[usb_device/CMakeLists.txt](./usb_device/CMakeLists.txt) 从第一阶段取出所需 QMK 对象，并与本项目的 Host/Device、VIA Raw HID、Flash EEPROM 及 TinyUSB 代码一起链接。
+
+这样分成两步，是因为固件需要复用 QMK 构建系统生成的键盘、Quantum、VIA 和 EEPROM 对象，同时使用 Pico SDK 构建 RP2350 的双核程序和 USB 栈。CMake 在链接前会检查 QMK 对象文件是否存在；缺少对象时会提示先运行 `build.sh`。
+
+## 固件运行结构
+
+- **core0**：运行 QMK 键盘任务、VIA Raw HID 和原生 USB Device。
+- **core1**：运行 PIO USB Host，负责与外接 USB HID 设备通信。
+- 启动时先初始化原生 USB Device，再等待 5 秒后启动 QMK；等待期间串口 CDC 可输出倒计时，启动时输出确认日志。
+- 最终链接配置将 4 MiB Flash 的末尾 256 KiB 保留给 VIA EEPROM 快照，应用程序 Flash 区域相应限制为 `0x3C0000` 字节，避免固件覆盖配置数据。
+
+Flash 保存期间，固件会请求 core1 暂停 PIO USB Host，再进行安全 Flash 操作，完成后恢复 Host。由于固件配置及调度方式，Host 在写入期间可能短暂停止传输。
+
+## 环境与运行
+
+脚本面向 **MSYS2 MINGW64 Bash** 环境，要求 `qmk`、`cmake`、`make` 和 Pico SDK 可用。默认从仓库同级目录查找 Pico SDK：
+
+```text
+../Pico-PIO-USB_offical/pico-sdk
+```
+
+如果 SDK 不在默认位置，可以在运行脚本前设置 `PICO_SDK_PATH`。脚本会先检查 SDK 的 `external/pico_sdk_import.cmake`，再开始构建。
+
+在 MSYS2 MINGW64 终端中，从仓库根目录运行：
+
+```sh
+bash host_cmake/u2u_qmk/build.sh
+```
+
+也可以直接在脚本目录运行：
+
+```sh
+./build.sh
+```
+
+`set -e` 使脚本在任一阶段失败时立即停止，避免把不完整或过期的构建误认为成功。
+
+## 输出与可选自动刷写
+
+生成的 UF2 路径：
+
+```text
+build_out/u2u_qmk/usb_device/usb_device.uf2
+```
+
+默认只构建，不刷写。设置 `AUTO_COPY` 为非零值后，脚本会把该 UF2 交给仓库根目录的 `cp.sh`：
+
+```sh
+AUTO_COPY=1 bash host_cmake/u2u_qmk/build.sh
+```
+
+`cp.sh` 会等待 RP2350 进入 BOOTSEL 后出现 `E:` 驱动器，将 UF2 复制为 `flash.uf2`，并等待驱动器消失。若没有进入 BOOTSEL 或盘符不是 `E:`，自动复制会失败；此时可以手动将生成的 UF2 复制到设备的 BOOTSEL 驱动器。
