@@ -45,7 +45,6 @@
 #include "host/hcd.h"
 #include "joystick_hid.h"
 #include "rgb_led.h"
-#include "qmk_boot.h"
 
 //--------------------------------------------------------------------+
 // MACRO CONSTANT TYPEDEF PROTYPES
@@ -171,7 +170,6 @@ int main(void) {
   flash_safe_execute_core_init();
 
   rgb_led_init();
-  qmk_boot_init();
 
   multicore_reset_core1();
   // all USB task run in core1
@@ -183,7 +181,6 @@ int main(void) {
 
   while (true) {
     tud_task(); // tinyusb device task
-    qmk_boot_task();
     rgb_led_task();
     tud_cdc_write_flush();
   }
@@ -356,7 +353,6 @@ static void process_kbd_report(uint8_t dev_addr, hid_keyboard_report_t const *re
   if (tud_hid_n_ready(0)) {
     (void) tud_hid_n_keyboard_report(0, 0, report->modifier, report->keycode);
   }
-  qmk_boot_set_keyboard_report(report->modifier, report->keycode);
 
   static hid_keyboard_report_t prev_report = { 0, 0, {0} }; // previous report to check key released
   if (report->modifier & (uint8_t) ~prev_report.modifier) {
