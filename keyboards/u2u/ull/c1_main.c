@@ -5,6 +5,10 @@
 #include "hal.h"
 #include "uart.h"
 #include "pico/platform.h"
+#include "hardware/gpio.h"
+#include "host/hcd.h"
+#include "pio_usb.h"
+#include "pio_usb_ll.h"
 
 // 1ms repeat timer for USB frame
 extern void pio_usb_host_frame(void);
@@ -45,8 +49,13 @@ static uint32_t count22 = 0;
 #define TIMEOUT 5000 // 5秒 = 5000毫秒
 
 
-extern uint32_t live_count_qf;
-uint32_t        live_count_qf_last = 0;
+uint32_t live_count_qf     = 0;
+uint32_t live_count_qf_last = 0;
+
+extern volatile uint32_t pio_usb_dbg_frame_count;
+extern volatile uint32_t pio_usb_dbg_connect_count;
+extern volatile uint32_t pio_usb_dbg_disconnect_count;
+extern volatile uint8_t  pio_usb_dbg_line_state;
 
 static THD_WORKING_AREA(wa_c1_heartbeat, 1024);
 
@@ -57,7 +66,24 @@ static THD_FUNCTION(c1_heartbeat, arg) {
     xprintf("[C1#0] heartbeat thread start\n");
 
     while (true) {
-        xprintf("[C1#%u] alive count=%u qf=%u\n", (unsigned int)++seq, (unsigned int)count22, (unsigned int)live_count_qf);
+        root_port_t *root = PIO_USB_ROOT_PORT(0);
+
+        xprintf("[C1#%u] alive count=%u fr=%u cn=%u dn=%u ls=%u hcd=%u cfg=%u/%u dp=%u dm=%u dir=%u/%u fn=%u/%u\n",
+                (unsigned int)++seq,
+                (unsigned int)count22,
+                (unsigned int)pio_usb_dbg_frame_count,
+                (unsigned int)pio_usb_dbg_connect_count,
+                (unsigned int)pio_usb_dbg_disconnect_count,
+                (unsigned int)pio_usb_dbg_line_state,
+                (unsigned int)hcd_port_connect_status(1),
+                (unsigned int)root->pin_dp,
+                (unsigned int)root->pin_dm,
+                (unsigned int)gpio_get(root->pin_dp),
+                (unsigned int)gpio_get(root->pin_dm),
+                (unsigned int)gpio_get_dir(root->pin_dp),
+                (unsigned int)gpio_get_dir(root->pin_dm),
+                (unsigned int)gpio_get_function(root->pin_dp),
+                (unsigned int)gpio_get_function(root->pin_dm));
         chThdSleepMilliseconds(5000);
     }
 }
@@ -97,6 +123,7 @@ void c1_main(void) {
     chInstanceObjectInit(&ch1, &ch_core1_cfg);
     chSysUnlock();
     chThdCreateStatic(wa_c1_heartbeat, sizeof(wa_c1_heartbeat), NORMALPRIO + 2, c1_heartbeat, NULL);
+    chThdSleepMilliseconds(100);
     uprintf("Keyboard report\n");
 
     // USB host stack uses PIO and DMA

@@ -44,6 +44,12 @@
 #define RHPORT_PIO(_x)    ((_x)-RHPORT_OFFSET)
 
 static pio_usb_configuration_t pio_host_cfg = PIO_USB_DEFAULT_CONFIG;
+static volatile bool hcd_running = false;
+static volatile bool pio_initialed = false;
+static volatile bool port_in_reset[PIO_USB_ROOT_PORT_CNT];
+
+extern uint32_t pio_usb_host_get_frame_number(void);
+extern bool pio_usb_host_endpoint_abort_transfer(uint8_t root_idx, uint8_t device_address, uint8_t endpoint_address);
 
 //--------------------------------------------------------------------+
 // HCD API
@@ -60,8 +66,14 @@ bool hcd_init(uint8_t rhport)
 {
   (void) rhport;
 
-  // To run USB SOF interrupt in core1, call this init in core1
-  pio_usb_host_init(&pio_host_cfg);
+  // before the first frame can run: its connect event must reach usbh
+  hcd_running = true;
+
+  if (!pio_initialed) {
+    // To run USB SOF interrupt in core1, call this init in core1
+    pio_usb_host_init(&pio_host_cfg);
+    pio_initialed = true;
+  }
 
   return true;
 }
@@ -69,12 +81,14 @@ bool hcd_init(uint8_t rhport)
 void hcd_port_reset(uint8_t rhport)
 {
   uint8_t const pio_rhport = RHPORT_PIO(rhport);
+  port_in_reset[pio_rhport] = true;
   pio_usb_host_port_reset_start(pio_rhport);
 }
 
 void hcd_port_reset_end(uint8_t rhport)
 {
   uint8_t const pio_rhport = RHPORT_PIO(rhport);
+  port_in_reset[pio_rhport] = false;
   pio_usb_host_port_reset_end(pio_rhport);
 }
 
@@ -84,6 +98,10 @@ bool hcd_port_connect_status(uint8_t rhport)
 
   root_port_t *root = PIO_USB_ROOT_PORT(pio_rhport);
   port_pin_status_t line_state = pio_usb_bus_get_line_state(root);
+
+  if (line_state == PORT_PIN_SE0 && root->connected && root->suspended && !port_in_reset[pio_rhport]) {
+    root->connected = false;
+  }
 
   return line_state != PORT_PIN_SE0;
 }
@@ -105,7 +123,7 @@ void hcd_device_close(uint8_t rhport, uint8_t dev_addr)
 uint32_t hcd_frame_number(uint8_t rhport)
 {
   (void) rhport;
-  return 0;
+  return pio_usb_host_get_frame_number();
 }
 
 void hcd_int_enable(uint8_t rhport)
@@ -158,6 +176,12 @@ bool hcd_setup_send(uint8_t rhport, uint8_t dev_addr, uint8_t const setup_packet
 //    return busy;
 //}
 
+bool hcd_edpt_abort_xfer(uint8_t rhport, uint8_t dev_addr, uint8_t ep_addr)
+{
+  uint8_t const pio_rhport = RHPORT_PIO(rhport);
+  return pio_usb_host_endpoint_abort_transfer(pio_rhport, dev_addr, ep_addr);
+}
+
 bool hcd_edpt_clear_stall(uint8_t dev_addr, uint8_t ep_addr)
 {
   (void) dev_addr;
@@ -192,6 +216,11 @@ void __no_inline_not_in_flash_func(pio_usb_host_irq_handler)(uint8_t root_id)
   uint8_t const tu_rhport = root_id + 1;
   root_port_t* rport = PIO_USB_ROOT_PORT(root_id);
   uint32_t const ints = rport->ints;
+
+  if (!hcd_running) {
+    rport->ints &= ~ints;
+    return;
+  }
 
   if ( ints & PIO_USB_INTS_CONNECT_BITS )
   {
