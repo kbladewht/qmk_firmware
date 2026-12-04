@@ -9,7 +9,7 @@
  KNOWN_BOOTLOADERS = {
      # VID  ,  PID
      ('03EB', '2045'): 'lufa-ms: LUFA Mass Storage Bootloader',
-@@ -131,6 +133,7 @@ class MonitorDevice(object):
+@@ -129,6 +131,7 @@ class MonitorDevice(object):
          self.hid_device = hid_device
          self.numeric = numeric
          self.device = self.hid.Device(path=hid_device['path'])
