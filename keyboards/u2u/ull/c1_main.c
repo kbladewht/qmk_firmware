@@ -4,6 +4,8 @@
 #include "hal.h"
 #include "pico/platform.h"
 #include "print.h"
+#include "tusb.h"
+#include "host/hcd.h"
 
 // 1ms repeat timer for USB frame
 extern void pio_usb_host_frame(void);
@@ -33,6 +35,21 @@ static void __no_inline_not_in_flash_func(timer_cb)(virtual_timer_t *_vt, void *
     }
 }
 
+static THD_WORKING_AREA(wa_c1_status, 2048);
+static THD_FUNCTION(c1_status, arg) {
+    (void)arg;
+    while (1) {
+        uint8_t hid_count = tuh_hid_instance_count(1);
+        uint8_t protocol  = hid_count ? tuh_hid_interface_protocol(1, 0) : 0xff;
+        xprintf("[QMK-HOST] conn=%u mounted=%u hid=%u proto=%u\n",
+                (unsigned int)hcd_port_connect_status(1),
+                (unsigned int)tuh_mounted(1),
+                (unsigned int)hid_count,
+                (unsigned int)protocol);
+        chThdSleepMilliseconds(2000);
+    }
+}
+
 // Entry point of core1: same order as the official Waveshare host example.
 void c1_main(void) {
     chSysWaitSystemState(ch_sys_running);
@@ -48,6 +65,8 @@ void c1_main(void) {
     uprintf("c1_usbh start\n");
     c1_usbh();
     uprintf("c1_usbh end\n");
+
+    chThdCreateStatic(wa_c1_status, sizeof(wa_c1_status), NORMALPRIO + 2, c1_status, NULL);
 
     while (1) {
         c1_main_task();
