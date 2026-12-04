@@ -89,6 +89,27 @@ void pio_usb_host_restart(void) {
   start_timer(_alarm_pool);
 }
 
+void pio_usb_host_resume_signal(void) {
+  root_port_t *root = PIO_USB_ROOT_PORT(0);
+  if (!root->initialized || !root->connected ||
+      pio_usb_bus_get_line_state(root) == PORT_PIN_SE0) {
+    return;
+  }
+
+  pio_port_t *pp = PIO_USB_PIO_PORT(0);
+  uint32_t const pin_mask = 0b11u << root->pin_dp;
+  uint32_t const k_state = root->is_fullspeed
+                               ? (0b10u << root->pin_dp)
+                               : (0b01u << root->pin_dp);
+
+  pio_sm_set_pins_with_mask(pp->pio_usb_tx, pp->sm_tx, k_state, pin_mask);
+  pio_sm_set_pindirs_with_mask(pp->pio_usb_tx, pp->sm_tx, pin_mask, pin_mask);
+  busy_wait_ms(20);
+  pio_sm_set_pindirs_with_mask(pp->pio_usb_tx, pp->sm_tx, 0, pin_mask);
+  busy_wait_ms(10);
+  root->suspended = false;
+}
+
 //--------------------------------------------------------------------+
 // Bus functions
 //--------------------------------------------------------------------+

@@ -14,6 +14,7 @@ int pio_usb_host_add_port(uint8_t pin_dp);
 void pio_usb_host_task(void);
 void pio_usb_host_stop(void);
 void pio_usb_host_restart(void);
+void pio_usb_host_resume_signal(void);
 
 // Device functions
 usb_device_t *pio_usb_device_init(const pio_usb_configuration_t *c,

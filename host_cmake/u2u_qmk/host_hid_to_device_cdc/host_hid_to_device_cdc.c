@@ -159,6 +159,7 @@ void core1_main() {
       tud_cdc_write_str("[PIO-USB] paused for Flash\r\n");
       tud_cdc_write_flush();
     } else if (flash_state == HOST_FLASH_RESUME_REQUESTED) {
+      pio_usb_host_resume_signal();
       pio_usb_host_restart();
       host_flash_state_set(HOST_FLASH_RUNNING);
       tud_cdc_write_str("[PIO-USB] resumed after Flash\r\n");
