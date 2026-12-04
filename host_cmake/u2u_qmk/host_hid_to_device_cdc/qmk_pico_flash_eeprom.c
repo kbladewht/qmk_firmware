@@ -1,5 +1,6 @@
 #include <stdbool.h>
 #include <stddef.h>
+#include <stdio.h>
 #include <stdint.h>
 #include <string.h>
 
@@ -9,6 +10,8 @@
 #include "pico/flash.h"
 #include "pico/platform.h"
 #include "pico/time.h"
+
+#include "qmk_pico_console.h"
 
 #define EEPROM_DATA_SIZE 20480u
 #define PICO_FLASH_TOTAL_SIZE_BYTES (4u * 1024u * 1024u)
@@ -85,6 +88,7 @@ static uint16_t program_page;
 static uint64_t dirty_since_us;
 static uint64_t retry_after_us;
 static uint64_t next_operation_us;
+static uint64_t snapshot_started_us;
 static bool snapshot_active;
 static bool host_pause_requested;
 static bool host_resume_requested;
@@ -138,6 +142,38 @@ static void load_flash_slots(uint32_t storage_offset) {
 static void report_error(int error_code) {
   pending_error_code = error_code;
   error_pending = true;
+}
+
+static void log_flash_operation(flash_operation_t const *operation,
+                                uint32_t index, bool completed, int result,
+                                uint64_t elapsed_us) {
+  char const *const name =
+      operation->type == FLASH_OPERATION_ERASE ? "erase" : "program";
+  char message[112];
+  int length;
+  if (completed) {
+    length = snprintf(message, sizeof(message),
+                      "[FLASH] %s %lu done rc=%d took %lu us\r\n", name,
+                      (unsigned long)index, result, (unsigned long)elapsed_us);
+  } else {
+    length = snprintf(message, sizeof(message),
+                      "[FLASH] %s %lu start offset=0x%08lx\r\n", name,
+                      (unsigned long)index, (unsigned long)operation->offset);
+  }
+  if (length > 0 && (size_t)length < sizeof(message)) {
+    qmk_pico_log_write(message, (uint32_t)length);
+  }
+}
+
+static void log_snapshot(char const *result, uint64_t elapsed_us) {
+  char message[112];
+  int const length = snprintf(message, sizeof(message),
+                              "[FLASH] snapshot %s slot=%u took %lu ms\r\n",
+                              result, (unsigned)target_slot,
+                              (unsigned long)(elapsed_us / 1000u));
+  if (length > 0 && (size_t)length < sizeof(message)) {
+    qmk_pico_log_write(message, (uint32_t)length);
+  }
 }
 
 static void resume_host_after_flash(void) {
@@ -248,8 +284,10 @@ void qmk_pico_flash_eeprom_task(void) {
     memcpy(flash_record + sizeof(header), eeprom_cache, sizeof(eeprom_cache));
     erase_sector = 0;
     program_page = 0;
+    snapshot_started_us = now;
     snapshot_active = true;
     host_pause_requested = true;
+    log_snapshot("begin", 0);
     qmk_pico_host_flash_request_pause();
     return;
   }
@@ -277,6 +315,7 @@ void qmk_pico_flash_eeprom_task(void) {
     uint32_t const next_generation = current_generation + 1u;
     uint8_t const *const stored = (uint8_t const *)(XIP_BASE + slot_flash_offset(target_slot));
     if (memcmp(stored, flash_record, sizeof(flash_record)) != 0) {
+      log_snapshot("verify failed", time_us_64() - snapshot_started_us);
       report_error(PICO_ERROR_IO);
       snapshot_active = false;
       retry_after_us = now + FLASH_RETRY_DELAY_US;
@@ -294,13 +333,22 @@ void qmk_pico_flash_eeprom_task(void) {
     } else {
       dirty_since_us = now;
     }
+    log_snapshot("complete", time_us_64() - snapshot_started_us);
     resume_host_after_flash();
     return;
   }
 
+  uint32_t const operation_index =
+      operation.type == FLASH_OPERATION_ERASE ? erase_sector : program_page;
+  log_flash_operation(&operation, operation_index, false, 0, 0);
+  uint64_t const operation_started_us = time_us_64();
   int const result = flash_safe_execute(perform_flash_operation, &operation,
                                         FLASH_OPERATION_TIMEOUT_MS);
+  uint64_t const operation_elapsed_us = time_us_64() - operation_started_us;
+  log_flash_operation(&operation, operation_index, true, result,
+                      operation_elapsed_us);
   if (result != PICO_OK) {
+    log_snapshot("failed", time_us_64() - snapshot_started_us);
     report_error(result);
     snapshot_active = false;
     retry_after_us = time_us_64() + FLASH_RETRY_DELAY_US;

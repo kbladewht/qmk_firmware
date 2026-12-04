@@ -37,6 +37,10 @@ void qmk_pico_core_init(void) {
   log_init_phase("raw HID init", started_us);
 }
 
+void qmk_pico_via_trace(char const *message) {
+  qmk_pico_log_write_str(message);
+}
+
 void qmk_pico_core_task(void) {
   keyboard_task();
 }

@@ -44,13 +44,13 @@ static THD_FUNCTION(c1_status, arg) {
     while (1) {
         uint8_t hid_count = tuh_hid_instance_count(1);
         uint8_t protocol  = hid_count ? tuh_hid_interface_protocol(1, 0) : 0xff;
-        xprintf("[QMK-HOST] conn=%u mounted=%u hid=%u proto=%u sof=%u clk=%u\n",
-                (unsigned int)hcd_port_connect_status(1),
-                (unsigned int)tuh_mounted(1),
-                (unsigned int)hid_count,
-                (unsigned int)protocol,
-                (unsigned int)pio_usb_dbg_frame_count,
-                (unsigned int)clock_get_hz(clk_sys));
+        // xprintf("[QMK-HOST] conn=%u mounted=%u hid=%u proto=%u sof=%u clk=%u\n",
+        //         (unsigned int)hcd_port_connect_status(1),
+        //         (unsigned int)tuh_mounted(1),
+        //         (unsigned int)hid_count,
+        //         (unsigned int)protocol,
+        //         (unsigned int)pio_usb_dbg_frame_count,
+        //         (unsigned int)clock_get_hz(clk_sys));
         chThdSleepMilliseconds(2000);
     }
 }

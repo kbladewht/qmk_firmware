@@ -39,19 +39,20 @@
 
 #ifdef QMK_PICO_VIA_TRACE
 #    include <stdio.h>
-#    include <string.h>
 
-extern uint32_t qmk_pico_log_write(void const *data, uint32_t length);
+__attribute__((weak)) void qmk_pico_via_trace(char const *message) {
+    (void)message;
+}
 
 static void via_trace(char const *message) {
-    qmk_pico_log_write(message, (uint32_t)strlen(message));
+    qmk_pico_via_trace(message);
 }
 
 static void via_trace_elapsed(char const *phase, uint32_t elapsed_ms) {
     char message[80];
     int  length = snprintf(message, sizeof(message), "[VIA] %s took %lu ms\r\n", phase, (unsigned long)elapsed_ms);
     if (length > 0 && (size_t)length < sizeof(message)) {
-        qmk_pico_log_write(message, (uint32_t)length);
+        qmk_pico_via_trace(message);
     }
 }
 
@@ -133,6 +134,7 @@ __attribute__((weak)) void via_init_kb(void) {}
 
 // Called by QMK core to initialize dynamic keymaps etc.
 void via_init(void) {
+    uint32_t const init_started = timer_read32();
     via_trace("[VIA] init started\r\n");
     // Let keyboard level test EEPROM valid state,
     // but not set it valid, it is done here.
@@ -144,12 +146,17 @@ void via_init(void) {
     bool const eeprom_valid = via_eeprom_is_valid();
     via_trace_valid(eeprom_valid);
     if (!eeprom_valid) {
+        uint32_t const reset_started = timer_read32();
+        via_trace("[VIA] default reset started\r\n");
         eeconfig_init_via();
+        via_trace_elapsed("default reset", timer_elapsed32(reset_started));
     }
+    via_trace_elapsed("init", timer_elapsed32(init_started));
 }
 
 void eeconfig_init_via(void) {
     uint32_t const init_started = timer_read32();
+    via_trace("[VIA] EEPROM reset started\r\n");
     // Erase any NVM storage if necessary
     nvm_via_erase();
     // set the magic number to false, in case this gets interrupted
@@ -158,10 +165,12 @@ void eeconfig_init_via(void) {
     via_set_layout_options(VIA_EEPROM_LAYOUT_OPTIONS_DEFAULT);
     // This resets the keymaps in EEPROM to what is in flash.
     uint32_t const keymap_reset_started = timer_read32();
+    via_trace("[VIA] dynamic keymap reset started\r\n");
     dynamic_keymap_reset();
     via_trace_elapsed("dynamic keymap reset", timer_elapsed32(keymap_reset_started));
     // This resets the macros in EEPROM to nothing.
     uint32_t const macro_reset_started = timer_read32();
+    via_trace("[VIA] macro reset started\r\n");
     dynamic_keymap_macro_reset();
     via_trace_elapsed("macro reset", timer_elapsed32(macro_reset_started));
     // Save the magic number last, in case saving was interrupted
