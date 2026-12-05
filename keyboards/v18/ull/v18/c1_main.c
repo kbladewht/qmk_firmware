@@ -31,6 +31,13 @@ extern volatile uint32_t v18_pio_in_complete;
 extern volatile uint32_t v18_pio_in_error;
 extern volatile uint32_t v18_pio_out_complete;
 extern volatile uint32_t v18_pio_out_error;
+extern volatile uint32_t v18_pio_in_rx_count;
+extern volatile uint32_t v18_pio_in_rx_irq;
+extern volatile uint32_t v18_pio_in_rx_crc_match;
+extern volatile uint8_t v18_pio_in_rx0;
+extern volatile uint8_t v18_pio_in_rx1;
+extern volatile uint8_t v18_pio_in_rx2;
+extern volatile uint8_t v18_pio_in_rx3;
 extern volatile uint32_t v18_pio_handshake_rx_count;
 extern volatile uint32_t v18_pio_handshake_rx_irq;
 extern volatile uint8_t v18_pio_handshake_rx0;
@@ -104,6 +111,14 @@ static THD_FUNCTION(c1_status, arg) {
                 (unsigned int)v18_pio_handshake_rx1,
                 (unsigned long)v18_pio_handshake_rx_irq,
                 (unsigned long)v18_pio_setup_tx_irq);
+        uprintf("[HOST] inrx=%lu %02x/%02x/%02x/%02x crc=%lu irq=%08lx\n",
+                (unsigned long)v18_pio_in_rx_count,
+                (unsigned int)v18_pio_in_rx0,
+                (unsigned int)v18_pio_in_rx1,
+                (unsigned int)v18_pio_in_rx2,
+                (unsigned int)v18_pio_in_rx3,
+                (unsigned long)v18_pio_in_rx_crc_match,
+                (unsigned long)v18_pio_in_rx_irq);
         chThdSleepMilliseconds(2000);
     }
 }

@@ -35,6 +35,13 @@ extern volatile uint32_t v18_pio_handshake_rx_count;
 extern volatile uint32_t v18_pio_handshake_rx_irq;
 extern volatile uint8_t v18_pio_handshake_rx0;
 extern volatile uint8_t v18_pio_handshake_rx1;
+extern volatile uint32_t v18_pio_in_rx_count;
+extern volatile uint32_t v18_pio_in_rx_irq;
+extern volatile uint32_t v18_pio_in_rx_crc_match;
+extern volatile uint8_t v18_pio_in_rx0;
+extern volatile uint8_t v18_pio_in_rx1;
+extern volatile uint8_t v18_pio_in_rx2;
+extern volatile uint8_t v18_pio_in_rx3;
 
 //--------------------------------------------------------------------+
 // Bus functions
@@ -123,8 +130,8 @@ void __no_inline_not_in_flash_func(pio_usb_bus_prepare_receive)(const pio_port_t
 }
 
 void __no_inline_not_in_flash_func(pio_usb_bus_start_receive)(const pio_port_t *pp) {
-  pp->pio_usb_rx->ctrl |= (1 << pp->sm_rx);
   pp->pio_usb_rx->irq = IRQ_RX_ALL_MASK;
+  pp->pio_usb_rx->ctrl |= (1 << pp->sm_rx);
 }
 
 uint8_t __no_inline_not_in_flash_func(pio_usb_bus_wait_handshake)(pio_port_t* pp) {
@@ -194,6 +201,14 @@ int __no_inline_not_in_flash_func(pio_usb_bus_receive_packet_and_handshake)(
         }
       }
 
+      v18_pio_in_rx_count = idx;
+      v18_pio_in_rx_irq = pp->pio_usb_rx->irq;
+      v18_pio_in_rx_crc_match = crc_match;
+      v18_pio_in_rx0 = pp->usb_rx_buffer[0];
+      v18_pio_in_rx1 = pp->usb_rx_buffer[1];
+      v18_pio_in_rx2 = pp->usb_rx_buffer[2];
+      v18_pio_in_rx3 = pp->usb_rx_buffer[3];
+
       if (idx >= 4 && crc_match) {
         pio_usb_bus_send_handshake(pp, USB_PID_ACK);
         // timing critical end
@@ -208,6 +223,14 @@ int __no_inline_not_in_flash_func(pio_usb_bus_receive_packet_and_handshake)(
 
       pio_usb_bus_send_handshake(pp, handshake);
     }
+  } else {
+    v18_pio_in_rx_count = idx;
+    v18_pio_in_rx_irq = pp->pio_usb_rx->irq;
+    v18_pio_in_rx_crc_match = crc_match;
+    v18_pio_in_rx0 = pp->usb_rx_buffer[0];
+    v18_pio_in_rx1 = pp->usb_rx_buffer[1];
+    v18_pio_in_rx2 = pp->usb_rx_buffer[2];
+    v18_pio_in_rx3 = pp->usb_rx_buffer[3];
   }
 
   return -1;
