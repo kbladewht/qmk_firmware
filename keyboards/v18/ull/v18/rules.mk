@@ -10,11 +10,9 @@ POINTING_DEVICE_DRIVER = custom
 CHIBIOS_SMP = TRUE
 CRT0_EXTRA_CORES_NUMBER = 1
 OPT_DEFS += -DCRT0_EXTRA_CORES_NUMBER=1
-OPT_DEFS += -DU2U_V18_TUSB_ISR_LOCKS
+OPT_DEFS += -DV18_TUSB_ISR_LOCKS
 
-ifeq ($(KEYMAP),core0test)
-SRC += keyboards/u2u/ull/v18/c1_main.c
-endif
+SRC += keyboards/v18/ull/v18/c1_main.c
 
 
 

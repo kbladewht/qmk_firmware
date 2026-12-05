@@ -1,5 +1,5 @@
-include keyboards/u2u/parser/rules.mk
-VPATH += keyboards/u2u/parser
+include keyboards/v18/parser/rules.mk
+VPATH += keyboards/v18/parser
 
-include keyboards/u2u/measure/rules.mk
-VPATH += keyboards/u2u/measure
+include keyboards/v18/measure/rules.mk
+VPATH += keyboards/v18/measure
