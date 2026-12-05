@@ -21,6 +21,16 @@ bool osal_mutex_unlock(osal_mutex_t mutex_hdl) {
     return true;
 }
 
+#if defined(U2U_V18_TUSB_ISR_LOCKS)
+void tusb_osal_queue_lock_from_isr(void) {
+    chSysLockFromISR();
+}
+
+void tusb_osal_queue_unlock_from_isr(void) {
+    chSysUnlockFromISR();
+}
+#endif
+
 osal_mutex_t osal_mutex_create(osal_mutex_def_t *mdef) {
     return mdef;
 }

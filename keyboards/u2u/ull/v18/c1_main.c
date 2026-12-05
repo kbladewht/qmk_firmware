@@ -42,14 +42,11 @@ static THD_FUNCTION(c1_status, arg) {
     (void)arg;
     while (1) {
         uint8_t const hid_count = tuh_hid_instance_count(1);
-        uint8_t const protocol  = hid_count ? tuh_hid_interface_protocol(1, 0) : 0xff;
-        uprintf("[HOST] conn=%u mounted=%u hid=%u proto=%u sof=%u clk=%u\n",
+        uprintf("[H] c%u m%u h%u f%lu\n",
                 (unsigned int)hcd_port_connect_status(1),
                 (unsigned int)tuh_mounted(1),
                 (unsigned int)hid_count,
-                (unsigned int)protocol,
-                (unsigned int)pio_usb_dbg_frame_count,
-                (unsigned int)clock_get_hz(clk_sys));
+                (unsigned long)pio_usb_dbg_frame_count);
         chThdSleepMilliseconds(2000);
     }
 }
@@ -64,10 +61,13 @@ void c1_main(void) {
         chThdSleepMilliseconds(1);
     }
 
+    clock_set_reported_hz(clk_sys, RP_CLK_SYS_FREQ);
+
     rp_peripheral_unreset(RESETS_ALLREG_PIO0);
     rp_peripheral_unreset(RESETS_ALLREG_PIO1);
     rp_peripheral_unreset(RESETS_ALLREG_DMA);
 
+    uprintf("[V18] sysclk=%lu\n", (unsigned long)clock_get_hz(clk_sys));
     uprintf("[V18] c1_usbh start\n");
     c1_usbh();
     uprintf("[V18] c1_usbh end\n");

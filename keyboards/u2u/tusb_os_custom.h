@@ -37,6 +37,11 @@ void osal_mutex_delete(osal_mutex_t mutex_hdl);
 bool osal_mutex_lock (osal_mutex_t mutex_hdl, uint32_t msec);
 bool osal_mutex_unlock(osal_mutex_t mutex_hdl);
 
+#if defined(U2U_V18_TUSB_ISR_LOCKS)
+void tusb_osal_queue_lock_from_isr(void);
+void tusb_osal_queue_unlock_from_isr(void);
+#endif
+
 //--------------------------------------------------------------------+
 // QUEUE API
 //--------------------------------------------------------------------+
@@ -51,11 +56,30 @@ typedef struct
 
 typedef osal_queue_def_t* osal_queue_t;
 
-static inline void _osal_q_lock(osal_queue_t qhdl) {
+static inline void _osal_q_lock(osal_queue_t qhdl, bool in_isr) {
+#if defined(U2U_V18_TUSB_ISR_LOCKS)
+    if (in_isr) {
+        tusb_osal_queue_lock_from_isr();
+    } else {
+        osal_mutex_lock(&qhdl->mutex, 0);
+    }
+#else
+    (void)in_isr;
     osal_mutex_lock(&qhdl->mutex,0);
+#endif
 }
-static inline void _osal_q_unlock(osal_queue_t qhdl){
+
+static inline void _osal_q_unlock(osal_queue_t qhdl, bool in_isr) {
+#if defined(U2U_V18_TUSB_ISR_LOCKS)
+    if (in_isr) {
+        tusb_osal_queue_unlock_from_isr();
+    } else {
+        osal_mutex_unlock(&qhdl->mutex);
+    }
+#else
+    (void)in_isr;
     osal_mutex_unlock(&qhdl->mutex);
+#endif
 }
 
 // role device/host is used by OS NONE for mutex (disable usb isr) only
@@ -86,24 +110,18 @@ TU_ATTR_ALWAYS_INLINE static inline bool osal_queue_receive(osal_queue_t qhdl, v
   //  the fifo mutex is not populated for queues used from an IRQ context
   //assert(!qhdl->ff.mutex);
 
-  _osal_q_lock(qhdl);
+  _osal_q_lock(qhdl, false);
   bool success = tu_fifo_read(&qhdl->ff, data);
-  _osal_q_unlock(qhdl);
+  _osal_q_unlock(qhdl, false);
 
   return success;
 }
 
 TU_ATTR_ALWAYS_INLINE static inline bool osal_queue_send(osal_queue_t qhdl, void const * data, bool in_isr)
 {
-  // TODO: revisit... docs say that mutexes are never used from IRQ context,
-  //  however osal_queue_recieve may be. therefore my assumption is that
-  //  the fifo mutex is not populated for queues used from an IRQ context
-  //assert(!qhdl->ff.mutex);
-  (void) in_isr;
-
-  _osal_q_lock(qhdl);
+  _osal_q_lock(qhdl, in_isr);
   bool success = tu_fifo_write(&qhdl->ff, data);
-  _osal_q_unlock(qhdl);
+  _osal_q_unlock(qhdl, in_isr);
 
   TU_ASSERT(success);
 
