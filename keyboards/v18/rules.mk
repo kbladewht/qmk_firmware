@@ -1,5 +1,5 @@
 SRC += keyboards/v18/matrix.c
-SRC += keyboards/v18/ull/c1_usbh.c
+SRC += keyboards/v18/u2u.c
 SRC += keyboards/v18/tusb_os_custom.c
 
 CUSTOM_MATRIX = lite
