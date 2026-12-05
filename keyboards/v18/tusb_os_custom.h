@@ -1,0 +1,142 @@
+/* 
+ * The MIT License (MIT)
+ *
+ * Copyright (c) 2020 Raspberry Pi (Trading) Ltd.
+ * Copyright (c) 2023 sekigon-gonnoc
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in
+ * all copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+ * THE SOFTWARE.
+ *
+ * This file is part of the TinyUSB stack.
+ */
+#pragma once
+
+#ifdef __cplusplus
+ extern "C" {
+#endif
+
+typedef uint8_t osal_mutex_def_t, *osal_mutex_t;
+void osal_task_delay(uint32_t msec);
+osal_mutex_t osal_mutex_create(osal_mutex_def_t* mdef);
+void osal_mutex_delete(osal_mutex_t mutex_hdl);
+bool osal_mutex_lock (osal_mutex_t mutex_hdl, uint32_t msec);
+bool osal_mutex_unlock(osal_mutex_t mutex_hdl);
+
+#if defined(U2U_V18_TUSB_ISR_LOCKS)
+void tusb_osal_queue_lock_from_isr(void);
+void tusb_osal_queue_unlock_from_isr(void);
+#endif
+
+//--------------------------------------------------------------------+
+// QUEUE API
+//--------------------------------------------------------------------+
+
+#include "common/tusb_fifo.h"
+
+typedef struct
+{
+    tu_fifo_t ff;
+    osal_mutex_def_t mutex;
+} osal_queue_def_t;
+
+typedef osal_queue_def_t* osal_queue_t;
+
+static inline void _osal_q_lock(osal_queue_t qhdl, bool in_isr) {
+#if defined(U2U_V18_TUSB_ISR_LOCKS)
+    if (in_isr) {
+        tusb_osal_queue_lock_from_isr();
+    } else {
+        osal_mutex_lock(&qhdl->mutex, 0);
+    }
+#else
+    (void)in_isr;
+    osal_mutex_lock(&qhdl->mutex,0);
+#endif
+}
+
+static inline void _osal_q_unlock(osal_queue_t qhdl, bool in_isr) {
+#if defined(U2U_V18_TUSB_ISR_LOCKS)
+    if (in_isr) {
+        tusb_osal_queue_unlock_from_isr();
+    } else {
+        osal_mutex_unlock(&qhdl->mutex);
+    }
+#else
+    (void)in_isr;
+    osal_mutex_unlock(&qhdl->mutex);
+#endif
+}
+
+// role device/host is used by OS NONE for mutex (disable usb isr) only
+#define OSAL_QUEUE_DEF(_int_set, _name, _depth, _type)       \
+  uint8_t _name##_buf[_depth*sizeof(_type)];              \
+  osal_queue_def_t _name = {                              \
+    .ff = TU_FIFO_INIT(_name##_buf, _depth, _type, false) \
+  }
+
+TU_ATTR_ALWAYS_INLINE static inline osal_queue_t osal_queue_create(osal_queue_def_t* qdef)
+{
+  tu_fifo_clear(&qdef->ff);
+  osal_mutex_create(&qdef->mutex);
+  return (osal_queue_t) qdef;
+}
+
+TU_ATTR_ALWAYS_INLINE static inline bool osal_queue_delete(osal_queue_t qhdl) {
+  (void) qhdl;
+  return true;
+}
+
+TU_ATTR_ALWAYS_INLINE static inline bool osal_queue_receive(osal_queue_t qhdl, void* data, uint32_t msec)
+{
+  (void) msec; // not used, always behave as msec = 0
+
+  // TODO: revisit... docs say that mutexes are never used from IRQ context,
+  //  however osal_queue_recieve may be. therefore my assumption is that
+  //  the fifo mutex is not populated for queues used from an IRQ context
+  //assert(!qhdl->ff.mutex);
+
+  _osal_q_lock(qhdl, false);
+  bool success = tu_fifo_read(&qhdl->ff, data);
+  _osal_q_unlock(qhdl, false);
+
+  return success;
+}
+
+TU_ATTR_ALWAYS_INLINE static inline bool osal_queue_send(osal_queue_t qhdl, void const * data, bool in_isr)
+{
+  _osal_q_lock(qhdl, in_isr);
+  bool success = tu_fifo_write(&qhdl->ff, data);
+  _osal_q_unlock(qhdl, in_isr);
+
+  TU_ASSERT(success);
+
+  return success;
+}
+
+TU_ATTR_ALWAYS_INLINE static inline bool osal_queue_empty(osal_queue_t qhdl)
+{
+  // TODO: revisit; whether this is true or not currently, tu_fifo_empty is a single
+  //  volatile read.
+
+  // Skip queue lock/unlock since this function is primarily called
+  // with interrupt disabled before going into low power mode
+  return tu_fifo_empty(&qhdl->ff);
+}
+#ifdef __cplusplus
+ }
+#endif
