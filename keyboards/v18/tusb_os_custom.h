@@ -37,7 +37,7 @@ void osal_mutex_delete(osal_mutex_t mutex_hdl);
 bool osal_mutex_lock (osal_mutex_t mutex_hdl, uint32_t msec);
 bool osal_mutex_unlock(osal_mutex_t mutex_hdl);
 
-#if defined(U2U_V18_TUSB_ISR_LOCKS)
+#if defined(V18_TUSB_ISR_LOCKS)
 void tusb_osal_queue_lock_from_isr(void);
 void tusb_osal_queue_unlock_from_isr(void);
 #endif
@@ -57,7 +57,7 @@ typedef struct
 typedef osal_queue_def_t* osal_queue_t;
 
 static inline void _osal_q_lock(osal_queue_t qhdl, bool in_isr) {
-#if defined(U2U_V18_TUSB_ISR_LOCKS)
+#if defined(V18_TUSB_ISR_LOCKS)
     if (in_isr) {
         tusb_osal_queue_lock_from_isr();
     } else {
@@ -70,7 +70,7 @@ static inline void _osal_q_lock(osal_queue_t qhdl, bool in_isr) {
 }
 
 static inline void _osal_q_unlock(osal_queue_t qhdl, bool in_isr) {
-#if defined(U2U_V18_TUSB_ISR_LOCKS)
+#if defined(V18_TUSB_ISR_LOCKS)
     if (in_isr) {
         tusb_osal_queue_unlock_from_isr();
     } else {
