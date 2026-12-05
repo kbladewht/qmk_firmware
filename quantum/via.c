@@ -37,22 +37,22 @@
 #include "version.h" // for QMK_BUILDDATE used in EEPROM magic
 #include "nvm_via.h"
 
-#ifdef QMK_PICO_VIA_TRACE
+#ifdef QMK_PICO_INIT_TRACE
 #    include <stdio.h>
 
-__attribute__((weak)) void qmk_pico_via_trace(char const *message) {
+__attribute__((weak)) void qmk_pico_init_trace(char const *message) {
     (void)message;
 }
 
 static void via_trace(char const *message) {
-    qmk_pico_via_trace(message);
+    qmk_pico_init_trace(message);
 }
 
 static void via_trace_elapsed(char const *phase, uint32_t elapsed_ms) {
     char message[80];
     int  length = snprintf(message, sizeof(message), "[VIA] %s took %lu ms\r\n", phase, (unsigned long)elapsed_ms);
     if (length > 0 && (size_t)length < sizeof(message)) {
-        qmk_pico_via_trace(message);
+        qmk_pico_init_trace(message);
     }
 }
 
