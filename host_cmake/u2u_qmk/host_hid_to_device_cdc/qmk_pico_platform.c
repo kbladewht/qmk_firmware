@@ -44,7 +44,8 @@ uint32_t timer_elapsed32(uint32_t last) {
 }
 
 void chThdSleep(uint32_t duration) {
-  sleep_ms(duration);
+  // RP2350 ChibiOS uses a 1 MHz system tick, so each tick is one microsecond.
+  sleep_us(duration);
 }
 
 void wait_ms(uint16_t duration) {
