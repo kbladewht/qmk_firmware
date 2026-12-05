@@ -63,7 +63,13 @@ __attribute__((weak)) bool bootmagic_should_reset(void) {
 __attribute__((weak)) void bootmagic_scan(void) {
     // We need multiple scans because debouncing can't be turned off.
     matrix_scan();
+#ifdef QMK_PICO_BOOTMAGIC_BUSY_WAIT
+    for (uint16_t remaining_ms = BOOTMAGIC_DEBOUNCE; remaining_ms > 0; remaining_ms--) {
+        wait_us(1000);
+    }
+#else
     wait_ms(BOOTMAGIC_DEBOUNCE);
+#endif
     matrix_scan();
 
     if (bootmagic_should_reset()) {

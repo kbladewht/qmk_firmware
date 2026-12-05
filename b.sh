@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -e
-
+export MSYSTEM=MINGW64
+export PATH="/mingw64/bin:/usr/bin:$PATH"
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 cd "$SCRIPT_DIR"
 

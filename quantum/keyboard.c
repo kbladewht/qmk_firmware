@@ -154,6 +154,42 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #    include "sequencer.h"
 #endif
 
+#ifdef QMK_PICO_INIT_TRACE
+#    include <stdio.h>
+
+__attribute__((weak)) void qmk_pico_init_trace(char const *message) {
+    (void)message;
+}
+
+static void keyboard_init_trace(char const *phase, uint32_t elapsed_ms) {
+    char message[96];
+    int length = snprintf(message, sizeof(message),
+                          "[QMK] init %s took %lu ms\r\n",
+                          phase, (unsigned long)elapsed_ms);
+    if (length > 0 && (size_t)length < sizeof(message)) {
+        qmk_pico_init_trace(message);
+    }
+}
+
+static void quantum_init_trace_status(char const *name, bool value) {
+    char message[80];
+    int length = snprintf(message, sizeof(message),
+                          "[QMK] quantum %s=%u\r\n", name, value ? 1u : 0u);
+    if (length > 0 && (size_t)length < sizeof(message)) {
+        qmk_pico_init_trace(message);
+    }
+}
+#else
+static void keyboard_init_trace(char const *phase, uint32_t elapsed_ms) {
+    (void)phase;
+    (void)elapsed_ms;
+}
+static void quantum_init_trace_status(char const *name, bool value) {
+    (void)name;
+    (void)value;
+}
+#endif
+
 static uint32_t last_input_modification_time = 0;
 uint32_t        last_input_activity_time(void) {
     return last_input_modification_time;
@@ -433,27 +469,43 @@ void housekeeping_task(void) {
  * Init global state
  */
 void quantum_init(void) {
+    uint32_t phase_started = timer_read32();
     /* check signature */
-    if (!eeconfig_is_enabled()) {
+    bool const eeconfig_enabled = eeconfig_is_enabled();
+    keyboard_init_trace("quantum eeconfig check", timer_elapsed32(phase_started));
+    quantum_init_trace_status("eeconfig enabled", eeconfig_enabled);
+    if (!eeconfig_enabled) {
+        phase_started = timer_read32();
         eeconfig_init();
+        keyboard_init_trace("quantum eeconfig init", timer_elapsed32(phase_started));
     }
 
     /* init globals */
+    phase_started = timer_read32();
     eeconfig_read_debug(&debug_config);
     eeconfig_read_keymap(&keymap_config);
+    keyboard_init_trace("quantum config read", timer_elapsed32(phase_started));
 
 #ifdef BOOTMAGIC_ENABLE
+    phase_started = timer_read32();
     bootmagic();
+    keyboard_init_trace("quantum bootmagic", timer_elapsed32(phase_started));
 #endif
 
     /* read here just incase bootmagic process changed its value */
+    phase_started = timer_read32();
     layer_state_t default_layer = (layer_state_t)eeconfig_read_default_layer();
     default_layer_set(default_layer);
+    keyboard_init_trace("quantum default layer", timer_elapsed32(phase_started));
 
     /* Also initialize layer state to trigger callback functions for layer_state */
+    phase_started = timer_read32();
     layer_state_set_kb((layer_state_t)layer_state);
+    keyboard_init_trace("quantum layer state callback", timer_elapsed32(phase_started));
 
+    phase_started = timer_read32();
     eeconfig_prepare_datablocks();
+    keyboard_init_trace("quantum datablocks", timer_elapsed32(phase_started));
 }
 
 /** \brief keyboard_init
@@ -463,9 +515,12 @@ void quantum_init(void) {
 void keyboard_init(void) {
     timer_init();
     sync_timer_init();
+    uint32_t phase_started = timer_read32();
 #ifdef VIA_ENABLE
     via_init();
+    keyboard_init_trace("via", timer_elapsed32(phase_started));
 #endif
+    phase_started = timer_read32();
 #ifdef SPLIT_KEYBOARD
     split_pre_init();
 #endif
@@ -473,11 +528,16 @@ void keyboard_init(void) {
     encoder_init();
 #endif
     matrix_init();
+    keyboard_init_trace("matrix", timer_elapsed32(phase_started));
+    phase_started = timer_read32();
     quantum_init();
+    keyboard_init_trace("quantum", timer_elapsed32(phase_started));
 #ifdef CONNECTION_ENABLE
     connection_init();
 #endif
+    phase_started = timer_read32();
     host_init();
+    keyboard_init_trace("host", timer_elapsed32(phase_started));
     led_init_ports();
 #ifdef BACKLIGHT_ENABLE
     backlight_init_ports();
@@ -525,14 +585,18 @@ void keyboard_init(void) {
     sleep_led_init();
 #endif
 #ifdef VIRTSER_ENABLE
+    phase_started = timer_read32();
     virtser_init();
+    keyboard_init_trace("virtser", timer_elapsed32(phase_started));
 #endif
 #ifdef SPLIT_KEYBOARD
     split_post_init();
 #endif
 #ifdef POINTING_DEVICE_ENABLE
     // init after split init
+    phase_started = timer_read32();
     pointing_device_init();
+    keyboard_init_trace("pointing_device", timer_elapsed32(phase_started));
 #endif
 #ifdef BATTERY_ENABLE
     battery_init();
@@ -548,7 +612,9 @@ void keyboard_init(void) {
     debug_enable = true;
 #endif
 
+    phase_started = timer_read32();
     keyboard_post_init_quantum(); /* Always keep this last */
+    keyboard_init_trace("post_init", timer_elapsed32(phase_started));
 }
 
 /** \brief key_event_task
