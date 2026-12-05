@@ -42,8 +42,6 @@ static THD_WORKING_AREA(wa_c1_status, 2048);
 static THD_FUNCTION(c1_status, arg) {
     (void)arg;
     while (1) {
-        uint8_t hid_count = tuh_hid_instance_count(1);
-        uint8_t protocol  = hid_count ? tuh_hid_interface_protocol(1, 0) : 0xff;
         // xprintf("[QMK-HOST] conn=%u mounted=%u hid=%u proto=%u sof=%u clk=%u\n",
         //         (unsigned int)hcd_port_connect_status(1),
         //         (unsigned int)tuh_mounted(1),

@@ -1,6 +1,8 @@
 SRC += c1_usbh.c rasi_cb.c
 ifneq ($(KEYMAP),core0test)
 SRC += c1_main.c
+else ifeq ($(KEYBOARD),u2u/ull/v18)
+SRC += c1_main.c
 endif
 CUSTOM_MATRIX = lite
 POINTING_DEVICE_DRIVER = custom
