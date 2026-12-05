@@ -52,6 +52,8 @@ static pio_usb_configuration_t pio_host_cfg = PIO_USB_DEFAULT_CONFIG;
 
 volatile uint32_t v18_pio_usb_attach_events;
 volatile uint32_t v18_pio_usb_remove_events;
+volatile uint32_t v18_pio_usb_reset_start_events;
+volatile uint32_t v18_pio_usb_reset_end_events;
 
 //--------------------------------------------------------------------+
 // HCD API
@@ -74,11 +76,13 @@ bool hcd_init(uint8_t rhport) {
 
 void hcd_port_reset(uint8_t rhport) {
   uint8_t const pio_rhport = RHPORT_PIO(rhport);
+  v18_pio_usb_reset_start_events++;
   pio_usb_host_port_reset_start(pio_rhport);
 }
 
 void hcd_port_reset_end(uint8_t rhport) {
   uint8_t const pio_rhport = RHPORT_PIO(rhport);
+  v18_pio_usb_reset_end_events++;
   pio_usb_host_port_reset_end(pio_rhport);
 }
 

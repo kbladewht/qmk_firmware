@@ -14,6 +14,13 @@ extern void     pio_usb_host_frame(void);
 extern volatile uint32_t pio_usb_dbg_frame_count;
 extern volatile uint32_t v18_pio_usb_attach_events;
 extern volatile uint32_t v18_pio_usb_remove_events;
+extern volatile uint32_t v18_pio_usb_reset_start_events;
+extern volatile uint32_t v18_pio_usb_reset_end_events;
+extern volatile uint32_t v18_usbh_attach_queued;
+extern volatile uint32_t v18_usbh_attach_queue_failures;
+extern volatile uint32_t v18_usbh_attach_processed;
+extern volatile uint32_t v18_usbh_enum_started;
+extern volatile uint32_t v18_tuh_task_polls;
 
 static virtual_timer_t vt;
 static uint32_t        next_sof;
@@ -45,24 +52,20 @@ static THD_FUNCTION(c1_status, arg) {
     (void)arg;
     while (1) {
         uint8_t const hid_count = tuh_hid_instance_count(1);
-        uint8_t const protocol = hid_count ? tuh_hid_interface_protocol(1, 0) : 0xff;
         root_port_t *root = PIO_USB_ROOT_PORT(0);
-        port_pin_status_t const line_state = pio_usb_bus_get_line_state(root);
-        uprintf("[HOST] conn=%u mounted=%u hid=%u proto=%u attach=%lu remove=%lu line=%u root=%u suspended=%u dp=%u dm=%u pins=%u/%u clk=%lu frame=%lu\n",
+        uprintf("[HOST] c=%u m=%u hid=%u a=%lu q=%lu/%lu e=%lu enum=%lu r=%lu/%lu s=%u task=%lu f=%lu\n",
                 (unsigned int)hcd_port_connect_status(1),
                 (unsigned int)tuh_mounted(1),
                 (unsigned int)hid_count,
-                (unsigned int)protocol,
                 (unsigned long)v18_pio_usb_attach_events,
-                (unsigned long)v18_pio_usb_remove_events,
-                (unsigned int)line_state,
-                (unsigned int)root->connected,
+                (unsigned long)v18_usbh_attach_queued,
+                (unsigned long)v18_usbh_attach_queue_failures,
+                (unsigned long)v18_usbh_attach_processed,
+                (unsigned long)v18_usbh_enum_started,
+                (unsigned long)v18_pio_usb_reset_start_events,
+                (unsigned long)v18_pio_usb_reset_end_events,
                 (unsigned int)root->suspended,
-                (unsigned int)gpio_get(root->pin_dp),
-                (unsigned int)gpio_get(root->pin_dm),
-                (unsigned int)root->pin_dp,
-                (unsigned int)root->pin_dm,
-                (unsigned long)clock_get_hz(clk_sys),
+                (unsigned long)v18_tuh_task_polls,
                 (unsigned long)pio_usb_dbg_frame_count);
         chThdSleepMilliseconds(2000);
     }

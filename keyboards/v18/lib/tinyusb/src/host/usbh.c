@@ -249,6 +249,11 @@ static usbh_device_t _usbh_devices[TOTAL_DEVICES];
 OSAL_QUEUE_DEF(usbh_int_set, _usbh_qdef, CFG_TUH_TASK_QUEUE_SZ, hcd_event_t);
 static osal_queue_t _usbh_q;
 
+volatile uint32_t v18_usbh_attach_queued;
+volatile uint32_t v18_usbh_attach_queue_failures;
+volatile uint32_t v18_usbh_attach_processed;
+volatile uint32_t v18_usbh_enum_started;
+
 CFG_TUH_MEM_SECTION CFG_TUH_MEM_ALIGN
 static uint8_t _usbh_ctrl_buf[CFG_TUH_ENUMERATION_BUFSIZE];
 
@@ -482,6 +487,7 @@ void tuh_task_ext(uint32_t timeout_ms, bool in_isr) {
 
     switch (event.event_id) {
       case HCD_EVENT_DEVICE_ATTACH:
+        v18_usbh_attach_processed++;
         // due to the shared _usbh_ctrl_buf, we must complete enumerating one device before enumerating another one.
         // TODO better to have an separated queue for newly attached devices
         if (_dev0.enumerating) {
@@ -972,7 +978,15 @@ TU_ATTR_FAST_FUNC void hcd_event_handler(hcd_event_t const* event, bool in_isr) 
     default: break;
   }
 
-  queue_event(event, in_isr);
+  if (event->event_id == HCD_EVENT_DEVICE_ATTACH) {
+    if (queue_event(event, in_isr)) {
+      v18_usbh_attach_queued++;
+    } else {
+      v18_usbh_attach_queue_failures++;
+    }
+  } else {
+    queue_event(event, in_isr);
+  }
 }
 
 //--------------------------------------------------------------------+
@@ -1513,6 +1527,7 @@ static void process_enumeration(tuh_xfer_t* xfer) {
 }
 
 static bool enum_new_device(hcd_event_t* event) {
+  v18_usbh_enum_started++;
   _dev0.rhport = event->rhport;
   _dev0.hub_addr = event->connection.hub_addr;
   _dev0.hub_port = event->connection.hub_port;

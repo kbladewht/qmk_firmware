@@ -9,6 +9,7 @@
 #include "pico/time.h"
 
 static alarm_pool_t *dummy_alarm_pool = (alarm_pool_t *)1;
+volatile uint32_t v18_tuh_task_polls;
 
 alarm_pool_t *alarm_pool_get_default(void) {
     return dummy_alarm_pool;
@@ -73,5 +74,6 @@ void c1_usbh(void) {
 
 // USB host stack main task
 void c1_main_task(void) {
+    v18_tuh_task_polls++;
     tuh_task();
 }
