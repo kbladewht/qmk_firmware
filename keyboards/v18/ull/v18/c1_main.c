@@ -20,7 +20,22 @@ extern volatile uint32_t v18_usbh_attach_queued;
 extern volatile uint32_t v18_usbh_attach_queue_failures;
 extern volatile uint32_t v18_usbh_attach_processed;
 extern volatile uint32_t v18_usbh_enum_started;
+extern volatile uint8_t v18_usbh_enum_stage;
 extern volatile uint32_t v18_tuh_task_polls;
+extern volatile uint32_t v18_usbh_control_success;
+extern volatile uint32_t v18_usbh_control_fail;
+extern volatile uint32_t v18_pio_setup_calls;
+extern volatile uint32_t v18_pio_setup_complete;
+extern volatile uint32_t v18_pio_setup_error;
+extern volatile uint32_t v18_pio_in_complete;
+extern volatile uint32_t v18_pio_in_error;
+extern volatile uint32_t v18_pio_out_complete;
+extern volatile uint32_t v18_pio_out_error;
+extern volatile uint32_t v18_pio_handshake_rx_count;
+extern volatile uint32_t v18_pio_handshake_rx_irq;
+extern volatile uint8_t v18_pio_handshake_rx0;
+extern volatile uint8_t v18_pio_handshake_rx1;
+extern volatile uint32_t v18_pio_setup_tx_irq;
 
 static virtual_timer_t vt;
 static uint32_t        next_sof;
@@ -53,20 +68,42 @@ static THD_FUNCTION(c1_status, arg) {
     while (1) {
         uint8_t const hid_count = tuh_hid_instance_count(1);
         root_port_t *root = PIO_USB_ROOT_PORT(0);
-        uprintf("[HOST] c=%u m=%u hid=%u a=%lu q=%lu/%lu e=%lu enum=%lu r=%lu/%lu s=%u task=%lu f=%lu\n",
+        uprintf("[HOST] c=%u root=%u s=%u line=%u a=%lu rm=%lu q=%lu/%lu e=%lu n=%lu st=%u r=%lu/%lu t=%lu f=%lu\n",
                 (unsigned int)hcd_port_connect_status(1),
-                (unsigned int)tuh_mounted(1),
-                (unsigned int)hid_count,
+                (unsigned int)root->connected,
+                (unsigned int)root->suspended,
+                (unsigned int)pio_usb_bus_get_line_state(root),
                 (unsigned long)v18_pio_usb_attach_events,
+                (unsigned long)v18_pio_usb_remove_events,
                 (unsigned long)v18_usbh_attach_queued,
                 (unsigned long)v18_usbh_attach_queue_failures,
                 (unsigned long)v18_usbh_attach_processed,
                 (unsigned long)v18_usbh_enum_started,
+                (unsigned int)v18_usbh_enum_stage,
                 (unsigned long)v18_pio_usb_reset_start_events,
                 (unsigned long)v18_pio_usb_reset_end_events,
-                (unsigned int)root->suspended,
                 (unsigned long)v18_tuh_task_polls,
                 (unsigned long)pio_usb_dbg_frame_count);
+        uprintf("[HOST] mounted=%u hid=%u frame=%lu\n",
+                (unsigned int)tuh_mounted(1),
+                (unsigned int)hid_count,
+                (unsigned long)pio_usb_dbg_frame_count);
+        uprintf("[HOST] ctrl=%lu/%lu setup=%lu ok=%lu err=%lu in=%lu/%lu out=%lu/%lu\n",
+                (unsigned long)v18_usbh_control_success,
+                (unsigned long)v18_usbh_control_fail,
+                (unsigned long)v18_pio_setup_calls,
+                (unsigned long)v18_pio_setup_complete,
+                (unsigned long)v18_pio_setup_error,
+                (unsigned long)v18_pio_in_complete,
+                (unsigned long)v18_pio_in_error,
+                (unsigned long)v18_pio_out_complete,
+                (unsigned long)v18_pio_out_error);
+        uprintf("[HOST] rx=%lu %02x/%02x irq=%08lx txirq=%08lx\n",
+                (unsigned long)v18_pio_handshake_rx_count,
+                (unsigned int)v18_pio_handshake_rx0,
+                (unsigned int)v18_pio_handshake_rx1,
+                (unsigned long)v18_pio_handshake_rx_irq,
+                (unsigned long)v18_pio_setup_tx_irq);
         chThdSleepMilliseconds(2000);
     }
 }

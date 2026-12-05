@@ -82,8 +82,8 @@ void hcd_port_reset(uint8_t rhport) {
 
 void hcd_port_reset_end(uint8_t rhport) {
   uint8_t const pio_rhport = RHPORT_PIO(rhport);
-  v18_pio_usb_reset_end_events++;
   pio_usb_host_port_reset_end(pio_rhport);
+  v18_pio_usb_reset_end_events++;
 }
 
 bool hcd_port_connect_status(uint8_t rhport) {

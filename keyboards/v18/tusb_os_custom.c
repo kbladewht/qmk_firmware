@@ -2,11 +2,16 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "ch.h"
+#include "pico/time.h"
 #include "print.h"
 #include "tusb_os_custom.h"
 
+extern volatile uint32_t pio_usb_dbg_frame_count;
+
 void osal_task_delay(uint32_t msec) {
-    chThdSleepMilliseconds(msec);
+    uint32_t const start_frame = pio_usb_dbg_frame_count;
+    while ((uint32_t)(pio_usb_dbg_frame_count - start_frame) < msec) {
+    }
 }
 
 bool osal_mutex_lock(osal_mutex_t mutex_hdl, uint32_t msec) {

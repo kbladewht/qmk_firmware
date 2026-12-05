@@ -31,6 +31,11 @@ pio_port_t pio_port[1];
 root_port_t pio_usb_root_port[PIO_USB_ROOT_PORT_CNT];
 endpoint_t pio_usb_ep_pool[PIO_USB_EP_POOL_CNT];
 
+extern volatile uint32_t v18_pio_handshake_rx_count;
+extern volatile uint32_t v18_pio_handshake_rx_irq;
+extern volatile uint8_t v18_pio_handshake_rx0;
+extern volatile uint8_t v18_pio_handshake_rx1;
+
 //--------------------------------------------------------------------+
 // Bus functions
 //--------------------------------------------------------------------+
@@ -141,6 +146,11 @@ uint8_t __no_inline_not_in_flash_func(pio_usb_bus_wait_handshake)(pio_port_t* pp
       continue;
     }
   }
+
+  v18_pio_handshake_rx_count = (uint32_t)idx;
+  v18_pio_handshake_rx_irq = pp->pio_usb_rx->irq;
+  v18_pio_handshake_rx0 = pp->usb_rx_buffer[0];
+  v18_pio_handshake_rx1 = pp->usb_rx_buffer[1];
 
   pio_sm_set_enabled(pp->pio_usb_rx, pp->sm_rx, false);
 
