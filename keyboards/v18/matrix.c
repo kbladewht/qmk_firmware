@@ -15,16 +15,23 @@ bool                    mouse_send_flag = false;
 static uint8_t          kbd_addr;
 static uint8_t          kbd_instance;
 static int32_t          led_count = -1;
-static uint8_t          hid_report_buffer[64];
-static volatile uint8_t hid_report_size;
-static uint8_t          hid_instance;
-static bool             hid_disconnect_flag;
+#define HID_REPORT_QUEUE_DEPTH 8
+typedef struct {
+    uint8_t interface;
+    uint8_t len;
+    uint8_t data[64];
+} hid_report_queue_entry_t;
+
+static hid_report_queue_entry_t hid_report_queue[HID_REPORT_QUEUE_DEPTH];
+static volatile uint8_t         hid_report_queue_head;
+static volatile uint8_t         hid_report_queue_tail;
+static bool                     hid_report_queue_overflow_reported;
+static volatile bool            hid_disconnect_flag;
 static uint8_t          pre_keyreport[8];
 #define LED_BLINK_TIME_MS 50
 
 
 #define MATRIX_MSBTN_ROW 22
-extern void busy_wait_us(uint64_t delay_us);
 static bool send_led_report(uint8_t* leds);
 
 void matrix_init_custom(void) {
@@ -47,7 +54,10 @@ bool matrix_scan_custom(matrix_row_t current_matrix[]) {
     bool matrix_has_changed = false;
 
     // If keyboard is disconnected, clear matrix
-    if (hid_disconnect_flag) {
+    if (__atomic_exchange_n(&hid_disconnect_flag, false, __ATOMIC_ACQ_REL)) {
+        uint8_t const head = __atomic_load_n(&hid_report_queue_head, __ATOMIC_ACQUIRE);
+        __atomic_store_n(&hid_report_queue_tail, head, __ATOMIC_RELEASE);
+
         for (uint8_t rowIdx = 0; rowIdx < MATRIX_ROWS; rowIdx++) {
             if (current_matrix[rowIdx] != 0) {
                 matrix_has_changed     = true;
@@ -55,16 +65,17 @@ bool matrix_scan_custom(matrix_row_t current_matrix[]) {
             }
         }
 
-        hid_disconnect_flag = false;
-
         return matrix_has_changed;
     }
 
     // If keyboard report is received, apply it to matrix
-    if (hid_report_size > 0) {
-        matrix_dest        = current_matrix;
-        matrix_has_changed = parse_report(hid_instance, hid_report_buffer, hid_report_size);
-        hid_report_size    = 0;
+    uint8_t const tail = __atomic_load_n(&hid_report_queue_tail, __ATOMIC_RELAXED);
+    uint8_t const head = __atomic_load_n(&hid_report_queue_head, __ATOMIC_ACQUIRE);
+    if (tail != head) {
+        hid_report_queue_entry_t const* entry = &hid_report_queue[tail % HID_REPORT_QUEUE_DEPTH];
+        matrix_dest = current_matrix;
+        matrix_has_changed = parse_report(entry->interface, (uint8_t*)entry->data, entry->len);
+        __atomic_store_n(&hid_report_queue_tail, tail + 1, __ATOMIC_RELEASE);
         return matrix_has_changed;
     } else {
         return false;
@@ -136,20 +147,26 @@ static void u2u_hid_queue_report(uint8_t dev_addr, uint8_t instance, uint8_t con
         return;
     }
 
-    if (len > sizeof(hid_report_buffer)) {
-        len = sizeof(hid_report_buffer);
+    hid_report_queue_entry_t* entry;
+    uint8_t const head = __atomic_load_n(&hid_report_queue_head, __ATOMIC_RELAXED);
+    uint8_t const tail = __atomic_load_n(&hid_report_queue_tail, __ATOMIC_ACQUIRE);
+    if ((uint8_t)(head - tail) >= HID_REPORT_QUEUE_DEPTH) {
+        if (!hid_report_queue_overflow_reported) {
+            hid_report_queue_overflow_reported = true;
+            xprintf("Error: HID report queue full; dropping reports\n");
+        }
+        return;
     }
 
-    int cnt = 0;
-    while (hid_report_size > 0 && cnt++ < 50000) {
-        busy_wait_us(1);
+    if (len > sizeof(entry->data)) {
+        len = sizeof(entry->data);
     }
 
-    hid_instance = (dev_addr * 16) + instance;
-    memcpy(hid_report_buffer, report, len);
-    __compiler_memory_barrier();
-    // hid_report_size is used as trigger of report parser
-    hid_report_size = len;
+    entry = &hid_report_queue[head % HID_REPORT_QUEUE_DEPTH];
+    entry->interface = (dev_addr * 16) + instance;
+    entry->len = len;
+    memcpy(entry->data, report, len);
+    __atomic_store_n(&hid_report_queue_head, head + 1, __ATOMIC_RELEASE);
 }
 
 void tuh_mount_cb(uint8_t dev_addr) {
@@ -157,6 +174,7 @@ void tuh_mount_cb(uint8_t dev_addr) {
     uint16_t pid = 0;
     tuh_vid_pid_get(dev_addr, &vid, &pid);
     xprintf("[USB] Device %u mounted: %04x:%04x\n", dev_addr, vid, pid);
+    hid_report_queue_overflow_reported = false;
 
     if (led_count < 0) {
         led_count = timer_read();
@@ -199,7 +217,7 @@ void tuh_hid_mount_cb(uint8_t dev_addr, uint8_t instance, uint8_t const* desc_re
 void tuh_hid_umount_cb(uint8_t dev_addr, uint8_t instance) {
     xprintf("HID unmounted:%d:%d\n", dev_addr, instance);
     memset(pre_keyreport, 0, sizeof(pre_keyreport));
-    hid_disconnect_flag = true;
+    __atomic_store_n(&hid_disconnect_flag, true, __ATOMIC_RELEASE);
     kbd_addr            = 0;
     kbd_instance        = 0;
 }
