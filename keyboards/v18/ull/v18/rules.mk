@@ -27,7 +27,7 @@ $(foreach src,$(PIO_USB_SOURCE_FILES),$(eval $(call PIO_USB_COMPAT_RULE,$(src)))
 $(INTERMEDIATE_OUTPUT)/keyboards/v18/lib/Pico-PIO-USB/src/pio_usb_host.o: FILE_SPECIFIC_CFLAGS += -include $(PIO_USB_HOST_RX_COMPAT_HEADER)
 
 PIO_USB_ACK_LIBRARY_OBJ := $(INTERMEDIATE_OUTPUT)/keyboards/v18/lib/Pico-PIO-USB/src/pio_usb.o
-$(PIO_USB_ACK_LIBRARY_OBJ): FILE_SPECIFIC_CFLAGS += -Dpio_usb_bus_prepare_receive=pio_usb_bus_prepare_receive_library
+$(PIO_USB_ACK_LIBRARY_OBJ): FILE_SPECIFIC_CFLAGS += -Dpio_usb_bus_receive_packet_and_handshake=pio_usb_bus_receive_packet_and_handshake_library -Dpio_usb_bus_prepare_receive=pio_usb_bus_prepare_receive_library
 
 
 

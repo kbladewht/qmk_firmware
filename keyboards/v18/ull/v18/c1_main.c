@@ -29,6 +29,11 @@ extern volatile uint8_t v18_usbh_last_control_request;
 extern volatile uint8_t v18_usbh_last_control_stage;
 extern volatile uint8_t v18_usbh_last_control_result;
 extern volatile uint32_t v18_usbh_last_control_length;
+extern volatile uint32_t v18_pio_handshake_count;
+extern volatile uint8_t v18_pio_last_handshake;
+extern volatile uint8_t v18_pio_last_handshake_first;
+extern volatile uint8_t v18_pio_last_handshake_second;
+extern volatile uint32_t v18_pio_last_handshake_irq;
 extern uint32_t pio_usb_host_get_frame_number(void);
 
 volatile uint32_t v18_c1_boot_stage;
@@ -98,6 +103,12 @@ static THD_FUNCTION(c1_status, arg) {
                 (unsigned int)v18_usbh_last_control_stage,
                 (unsigned int)v18_usbh_last_control_result,
                 (unsigned long)v18_usbh_last_control_length);
+        uprintf("[HOST] handshake n=%lu pid=%02x bytes=%02x:%02x irq=%08lx\n",
+                (unsigned long)v18_pio_handshake_count,
+                (unsigned int)v18_pio_last_handshake,
+                (unsigned int)v18_pio_last_handshake_first,
+                (unsigned int)v18_pio_last_handshake_second,
+                (unsigned long)v18_pio_last_handshake_irq);
         for (uint8_t ep_idx = 0; ep_idx < PIO_USB_EP_POOL_CNT; ep_idx++) {
             endpoint_t *ep = PIO_USB_ENDPOINT(ep_idx);
             if (ep->root_idx == 0 && ep->dev_addr == 0 && ep->size &&
