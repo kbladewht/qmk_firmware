@@ -10,7 +10,6 @@
 #include "hardware/clocks.h"
 #include "pico/stdlib.h"
 
-extern void     pio_usb_host_frame(void);
 extern volatile uint32_t pio_usb_dbg_frame_count;
 extern volatile uint32_t v18_pio_usb_attach_events;
 extern volatile uint32_t v18_pio_usb_remove_events;
@@ -48,14 +47,6 @@ extern volatile uint32_t v18_pio_handshake_rx_irq;
 extern volatile uint8_t v18_pio_handshake_rx0;
 extern volatile uint8_t v18_pio_handshake_rx1;
 extern volatile uint32_t v18_pio_setup_tx_irq;
-
-static virtual_timer_t vt;
-
-static void __no_inline_not_in_flash_func(timer_cb)(virtual_timer_t *_vt, void *_) {
-    (void)_vt;
-    (void)_;
-    pio_usb_host_frame();
-}
 
 static THD_WORKING_AREA(wa_c1_status, 2048);
 static THD_FUNCTION(c1_status, arg) {
@@ -143,9 +134,4 @@ void c1_main(void) {
     while (1) {
         c1_main_task();
     }
-}
-
-void c1_start_timer(void) {
-    chVTObjectInit(&vt);
-    chVTSetContinuous(&vt, TIME_MS2I(1), timer_cb, NULL);
 }
