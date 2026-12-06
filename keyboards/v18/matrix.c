@@ -6,6 +6,7 @@
 #include "print.h"
 
 #include "tusb.h"
+#include "ull/v18/sdk_compat.h"
 #include "pio_usb_ll.h"
 #include "report_descriptor_parser.h"
 #include "report_parser.h"

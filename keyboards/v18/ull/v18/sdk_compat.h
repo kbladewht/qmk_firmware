@@ -1,6 +1,7 @@
 #pragma once
 
 #include <stdint.h>
+#include "hardware/pio.h"
 #include "hardware/structs/sio.h"
 
 #define RP2350_IO_BANK0_BASE  (0x40000000u + 0x00028000u)
@@ -92,13 +93,28 @@ static __always_inline void rp2350_gpio_set_oeover(uint pin, uint override_value
 #define gpio_set_oeover(pin, override_value) rp2350_gpio_set_oeover((pin), (override_value))
 #define pio_gpio_init(pio, pin) rp2350_gpio_set_function((pin), (pio) == pio1 ? 7u : 6u)
 
-#if PICO_SDK_VERSION_MAJOR < 2 || (PICO_SDK_VERSION_MAJOR == 2 && PICO_SDK_VERSION_MINOR < 1)
-static __always_inline void pio_sm_set_jmp_pin(PIO pio, uint sm, uint jmp_pin) {
-  pio->sm[sm].execctrl =
-      (pio->sm[sm].execctrl & ~PIO_SM0_EXECCTRL_JMP_PIN_BITS) |
-      (jmp_pin << PIO_SM0_EXECCTRL_JMP_PIN_LSB);
-}
+// 0.5.3 renamed TX programs from speed-based (fs/ls) to pinout-based
+// (dpdm/dmdp). Our 0.5.2-based core still uses the old names.
+#define usb_tx_fs_program usb_tx_dpdm_program
+#define usb_tx_fs_program_get_default_config usb_tx_dpdm_program_get_default_config
+#define usb_tx_fs_IRQ_COMP usb_tx_dpdm_IRQ_COMP
+#define usb_tx_fs_IRQ_EOP usb_tx_dpdm_IRQ_EOP
+#define usb_tx_fs_wrap_target usb_tx_dpdm_wrap_target
+#define usb_tx_fs_wrap usb_tx_dpdm_wrap
+#define usb_tx_fs_pre_program usb_tx_pre_dpdm_program
+#define usb_tx_fs_pre_program_get_default_config usb_tx_pre_dpdm_program_get_default_config
+#define usb_tx_fs_pre_IRQ_COMP usb_tx_pre_dpdm_IRQ_COMP
+#define usb_tx_fs_pre_IRQ_EOP usb_tx_pre_dpdm_IRQ_EOP
+#define usb_tx_fs_pre_wrap_target usb_tx_pre_dpdm_wrap_target
+#define usb_tx_fs_pre_wrap usb_tx_pre_dpdm_wrap
+#define usb_tx_ls_program usb_tx_dmdp_program
+#define usb_tx_ls_program_get_default_config usb_tx_dmdp_program_get_default_config
+#define usb_tx_ls_IRQ_COMP usb_tx_dmdp_IRQ_COMP
+#define usb_tx_ls_IRQ_EOP usb_tx_dmdp_IRQ_EOP
+#define usb_tx_ls_wrap_target usb_tx_dmdp_wrap_target
+#define usb_tx_ls_wrap usb_tx_dmdp_wrap
 
+#if PICO_SDK_VERSION_MAJOR < 2 || (PICO_SDK_VERSION_MAJOR == 2 && PICO_SDK_VERSION_MINOR < 1)
 static_assert(PIO1_BASE - PIO0_BASE == (1u << 20), "hardware layout mismatch");
 #define PIO_INSTANCE(instance) ((pio_hw_t *)(PIO0_BASE + (instance) * (1u << 20)))
 static __always_inline PIO pio_get_instance(uint instance) {
