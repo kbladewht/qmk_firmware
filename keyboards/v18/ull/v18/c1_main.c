@@ -63,6 +63,22 @@ static THD_FUNCTION(c1_status, arg) {
                 (unsigned int)v18_usbh_last_control_stage,
                 (unsigned int)v18_usbh_last_control_result,
                 (unsigned long)v18_usbh_last_control_length);
+        for (uint8_t ep_idx = 0; ep_idx < PIO_USB_EP_POOL_CNT; ep_idx++) {
+            endpoint_t *ep = PIO_USB_ENDPOINT(ep_idx);
+            if (ep->root_idx == 0 && ep->dev_addr == 0 && ep->size &&
+                (ep->ep_num & 0x7f) == 0) {
+                uprintf("[HOST] ep0 tx=%u id=%02x size=%u active=%u started=%u fail=%u len=%u/%u\n",
+                        (unsigned int)ep->is_tx,
+                        (unsigned int)ep->data_id,
+                        (unsigned int)ep->size,
+                        (unsigned int)ep->has_transfer,
+                        (unsigned int)ep->transfer_started,
+                        (unsigned int)ep->failed_count,
+                        (unsigned int)ep->actual_len,
+                        (unsigned int)ep->total_len);
+                break;
+            }
+        }
         chThdSleepMilliseconds(2000);
     }
 }
