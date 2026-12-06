@@ -202,32 +202,34 @@ int __no_inline_not_in_flash_func(pio_usb_bus_receive_packet_and_handshake)(
         }
       }
 
-      if (idx >= 4 && crc_match) {
-        pio_usb_bus_send_handshake(pp, USB_PID_ACK);
-        // timing critical end
-
-        v18_pio_in_rx_count = idx;
-        v18_pio_in_rx_fifo_level =
-            pio_sm_get_rx_fifo_level(pp->pio_usb_rx, pp->sm_rx);
-        v18_pio_in_rx_irq = pp->pio_usb_rx->irq;
-        v18_pio_in_rx_crc_match = crc_match;
-        v18_pio_in_rx0 = pp->usb_rx_buffer[0];
-        v18_pio_in_rx1 = pp->usb_rx_buffer[1];
-        v18_pio_in_rx2 = pp->usb_rx_buffer[2];
-        v18_pio_in_rx3 = pp->usb_rx_buffer[3];
-
-        return idx - 4;
+      v18_pio_in_rx_fifo_level =
+          pio_sm_get_rx_fifo_level(pp->pio_usb_rx, pp->sm_rx);
+      while (pio_sm_get_rx_fifo_level(pp->pio_usb_rx, pp->sm_rx)) {
+        uint8_t data = pio_sm_get(pp->pio_usb_rx, pp->sm_rx) >> 24;
+        crc_prev2 = crc_prev;
+        crc_prev = crc;
+        crc = update_usb_crc16(crc, data);
+        if (idx < sizeof(pp->usb_rx_buffer)) {
+          pp->usb_rx_buffer[idx++] = data;
+        }
+        crc_receive = (crc_receive >> 8) | (data << 8);
+        crc_receive_inverse = crc_receive ^ 0xffff;
+        crc_match = (crc_receive_inverse == crc_prev2);
       }
 
       v18_pio_in_rx_count = idx;
-      v18_pio_in_rx_fifo_level =
-          pio_sm_get_rx_fifo_level(pp->pio_usb_rx, pp->sm_rx);
       v18_pio_in_rx_irq = pp->pio_usb_rx->irq;
       v18_pio_in_rx_crc_match = crc_match;
       v18_pio_in_rx0 = pp->usb_rx_buffer[0];
       v18_pio_in_rx1 = pp->usb_rx_buffer[1];
       v18_pio_in_rx2 = pp->usb_rx_buffer[2];
       v18_pio_in_rx3 = pp->usb_rx_buffer[3];
+
+      if (idx >= 4 && crc_match) {
+        pio_usb_bus_send_handshake(pp, USB_PID_ACK);
+        // timing critical end
+        return idx - 4;
+      }
     } else {
       // just discard received data since we NAK/STALL anyway
       while ((pp->pio_usb_rx->irq & IRQ_RX_COMP_MASK) == 0) {

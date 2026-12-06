@@ -43,16 +43,6 @@ volatile uint32_t v18_pio_handshake_rx_irq;
 volatile uint8_t v18_pio_handshake_rx0;
 volatile uint8_t v18_pio_handshake_rx1;
 volatile uint32_t v18_pio_setup_tx_irq;
-volatile uint32_t v18_pio_out_tx_count;
-volatile uint32_t v18_pio_out_tx_irq;
-volatile uint8_t v18_pio_out_tx_addr;
-volatile uint8_t v18_pio_out_tx_ep;
-volatile uint8_t v18_pio_out_tx_data_id;
-volatile uint8_t v18_pio_out_tx_len;
-volatile uint8_t v18_pio_out_tx0;
-volatile uint8_t v18_pio_out_tx1;
-volatile uint8_t v18_pio_out_tx2;
-volatile uint8_t v18_pio_out_tx3;
 
 static bool sof_timer(repeating_timer_t *_rt);
 
@@ -494,17 +484,7 @@ static int __no_inline_not_in_flash_func(usb_out_transaction)(pio_port_t *pp,
     continue;
   }
 
-  v18_pio_out_tx_count++;
-  v18_pio_out_tx_addr = ep->dev_addr;
-  v18_pio_out_tx_ep = ep->ep_num;
-  v18_pio_out_tx_data_id = ep->data_id;
-  v18_pio_out_tx_len = (uint8_t)xact_len;
-  v18_pio_out_tx0 = ep->buffer[0];
-  v18_pio_out_tx1 = ep->buffer[1];
-  v18_pio_out_tx2 = ep->buffer[2];
-  v18_pio_out_tx3 = ep->buffer[3];
   pio_usb_bus_usb_transfer(pp, ep->buffer, xact_len + 4);
-  v18_pio_out_tx_irq = pp->pio_usb_tx->irq;
   pio_usb_bus_start_receive(pp);
 
   pio_usb_bus_wait_handshake(pp);
@@ -843,6 +823,7 @@ static int enumerate_device(usb_device_t *device, uint8_t address) {
     } else {
       printf("Failed to get string descriptor (Manufacture)\n");
     }
+    stdio_flush();
   }
 
   if (idx_product != 0) {
@@ -852,6 +833,7 @@ static int enumerate_device(usb_device_t *device, uint8_t address) {
     } else {
       printf("Failed to get string descriptor (Product)\n");
     }
+    stdio_flush();
   }
 
   if (idx_serial != 0) {
@@ -861,6 +843,7 @@ static int enumerate_device(usb_device_t *device, uint8_t address) {
     } else {
       printf("Failed to get string descriptor (Serial)\n");
     }
+    stdio_flush();
   }
 
   usb_setup_packet_t get_configuration_descriptor_request =
@@ -990,6 +973,8 @@ static int enumerate_device(usb_device_t *device, uint8_t address) {
           printf("%02x ", device->control_pipe.rx_buffer[i]);
         }
         printf("\n");
+        stdio_flush();
+
       } break;
       default:
         break;

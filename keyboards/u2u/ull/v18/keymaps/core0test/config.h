@@ -1,3 +1,0 @@
-#pragma once
-
-#define WEAR_LEVELING_BACKING_SIZE 65536

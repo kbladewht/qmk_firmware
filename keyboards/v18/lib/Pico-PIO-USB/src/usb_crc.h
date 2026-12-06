@@ -1,7 +1,5 @@
 #pragma once
 
-#include "pio_usb_chibios_compat.h"
-
 #include <stdint.h>
 #include "pico/stdlib.h"
 
