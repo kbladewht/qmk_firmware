@@ -7,6 +7,7 @@
 
 extern volatile bool c1_clock_ready;
 
+void rp_core1_start_deferred(void);
 void c1_main_task(void);
 void c1_usbh(void);
 void c1_start_timer(void);

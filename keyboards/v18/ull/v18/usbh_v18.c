@@ -1353,7 +1353,18 @@ static void process_enumeration(tuh_xfer_t* xfer) {
     }
 
     if (!retry) {
+      uint8_t const rhport = _dev0.rhport;
+      bool const retry_root_port = _dev0.hub_addr == 0;
       enum_full_complete();
+      failed_count = 0;
+
+      if (retry_root_port) {
+        osal_task_delay(500);
+        if (hcd_port_connect_status(rhport)) {
+          hcd_event_device_remove(rhport, false);
+          hcd_event_device_attach(rhport, false);
+        }
+      }
     }
 
     return;

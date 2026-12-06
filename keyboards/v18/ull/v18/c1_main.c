@@ -47,6 +47,11 @@ static THD_FUNCTION(c1_status, arg) {
     bool line_state_known = false;
     bool previous_connected = false;
     uint32_t status_count = 0;
+    uint32_t ep0_pending_since_frame = 0;
+    uint16_t ep0_pending_actual_len = 0;
+    uint16_t ep0_pending_total_len = 0;
+    uint8_t ep0_pending_data_id = 0;
+    uint8_t ep0_pending_ep_num = 0;
     while (1) {
         v18_c1_status_iterations++;
         bool const connected = hcd_port_connect_status(1);
@@ -57,14 +62,58 @@ static THD_FUNCTION(c1_status, arg) {
         }
         if (v18_pio_usb_attach_events != seen_attach_events) {
             seen_attach_events = v18_pio_usb_attach_events;
-            uprintf("[PIO-USB] attach event rhport=%lu\n",
+            uprintf("[BOOT] PIO-USB attach at %lu ms rhport=%lu\n",
+                    (unsigned long)TIME_I2MS(chVTGetSystemTimeX()),
                     (unsigned long)v18_pio_usb_last_event_rhport);
         }
         if (v18_pio_usb_remove_events != seen_remove_events) {
             seen_remove_events = v18_pio_usb_remove_events;
-            uprintf("[PIO-USB] remove event rhport=%lu\n",
+            uprintf("[BOOT] PIO-USB remove at %lu ms rhport=%lu\n",
+                    (unsigned long)TIME_I2MS(chVTGetSystemTimeX()),
                     (unsigned long)v18_pio_usb_last_event_rhport);
         }
+
+        endpoint_t *pending_ep0 = NULL;
+        if (connected && !tuh_mounted(1)) {
+            for (uint8_t ep_idx = 0; ep_idx < PIO_USB_EP_POOL_CNT; ep_idx++) {
+                endpoint_t *ep = PIO_USB_ENDPOINT(ep_idx);
+                if (ep->root_idx == 0 && ep->dev_addr == 0 && ep->size &&
+                    (ep->ep_num & 0x7f) == 0 && ep->has_transfer) {
+                    pending_ep0 = ep;
+                    break;
+                }
+            }
+        }
+
+        if (pending_ep0 == NULL) {
+            ep0_pending_since_frame = 0;
+        } else {
+            uint32_t const frame = pio_usb_host_get_frame_number();
+            if (ep0_pending_since_frame == 0 ||
+                ep0_pending_ep_num != pending_ep0->ep_num ||
+                ep0_pending_data_id != pending_ep0->data_id ||
+                ep0_pending_actual_len != pending_ep0->actual_len ||
+                ep0_pending_total_len != pending_ep0->total_len) {
+                ep0_pending_since_frame = frame;
+                ep0_pending_ep_num = pending_ep0->ep_num;
+                ep0_pending_data_id = pending_ep0->data_id;
+                ep0_pending_actual_len = pending_ep0->actual_len;
+                ep0_pending_total_len = pending_ep0->total_len;
+            } else if ((uint32_t)(frame - ep0_pending_since_frame) >= 5000) {
+                if (hcd_edpt_abort_xfer(1, 0, pending_ep0->ep_num)) {
+                    uprintf("[HOST] EP0 timeout ep=%02x id=%u len=%u/%u; abort\n",
+                            (unsigned int)pending_ep0->ep_num,
+                            (unsigned int)pending_ep0->data_id,
+                            (unsigned int)pending_ep0->actual_len,
+                            (unsigned int)pending_ep0->total_len);
+                    hcd_event_xfer_complete(0, pending_ep0->ep_num,
+                                            pending_ep0->actual_len,
+                                            XFER_RESULT_FAILED, false);
+                }
+                ep0_pending_since_frame = frame;
+            }
+        }
+
         status_count++;
         if (status_count < 2) {
             chThdSleepMilliseconds(1000);
@@ -150,7 +199,8 @@ void c1_main(void) {
     rp_peripheral_unreset(RESETS_ALLREG_DMA);
 
     uprintf("[V18] sysclk=%lu\n", (unsigned long)clock_get_hz(clk_sys));
-    uprintf("[V18] c1_usbh start\n");
+    uprintf("[BOOT] core1 Host start at %lu ms\n",
+            (unsigned long)TIME_I2MS(chVTGetSystemTimeX()));
     c1_usbh();
     v18_c1_boot_stage = 5;
     uprintf("[V18] c1_usbh end\n");

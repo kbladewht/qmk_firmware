@@ -5,6 +5,8 @@
 
 #include_next <mcuconf.h>
 
+#define RP_CORE1_START_DEFERRED TRUE
+
 #ifndef RP_CORE1_START_OVERRIDE
 #undef RP_CORE1_START
 #define RP_CORE1_START TRUE
