@@ -13,6 +13,7 @@ OPT_DEFS += -DCRT0_EXTRA_CORES_NUMBER=1
 OPT_DEFS += -DV18_TUSB_ISR_LOCKS
 
 SRC += keyboards/v18/ull/v18/c1_main.c
+SRC += keyboards/v18/ull/v18/pio_usb_ack_override.c
 
 PIO_USB_COMPAT_HEADER := $(TOP_DIR)/keyboards/v18/ull/v18/pio_usb_chibios_compat.h
 PIO_USB_SOURCE_FILES := $(wildcard keyboards/v18/lib/Pico-PIO-USB/src/*.c)
@@ -22,6 +23,7 @@ $(INTERMEDIATE_OUTPUT)/$(patsubst %.c,%.o,$(patsubst ./%,%,$1)): FILE_SPECIFIC_C
 endef
 $(foreach src,$(PIO_USB_SOURCE_FILES),$(eval $(call PIO_USB_COMPAT_RULE,$(src))))
 
+$(INTERMEDIATE_OUTPUT)/keyboards/v18/lib/Pico-PIO-USB/src/pio_usb.o: FILE_SPECIFIC_CFLAGS += -Dpio_usb_bus_receive_packet_and_handshake=pio_usb_bus_receive_packet_and_handshake_library
 
 
 
