@@ -16,6 +16,7 @@ SRC += keyboards/v18/ull/v18/c1_main.c
 
 PIO_USB_COMPAT_HEADER := $(TOP_DIR)/keyboards/v18/ull/v18/pio_usb_chibios_compat.h
 PIO_USB_SOURCE_FILES := $(wildcard keyboards/v18/lib/Pico-PIO-USB/src/*.c)
+PIO_USB_SOURCE_FILES += $(wildcard keyboards/v18/lib/tinyusb/src/portable/raspberrypi/pio_usb/*.c)
 define PIO_USB_COMPAT_RULE
 $(INTERMEDIATE_OUTPUT)/$(patsubst %.c,%.o,$(patsubst ./%,%,$1)): FILE_SPECIFIC_CFLAGS += -include $(PIO_USB_COMPAT_HEADER)
 endef
