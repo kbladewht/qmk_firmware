@@ -9,8 +9,8 @@
 #include "pio_usb_ll.h"
 #include "report_descriptor_parser.h"
 #include "report_parser.h"
+#include "host.h"
 
-matrix_row_t*           matrix_dest;
 bool                    mouse_send_flag = false;
 static uint8_t          kbd_addr;
 static uint8_t          kbd_instance;
@@ -33,6 +33,42 @@ static uint8_t          pre_keyreport[8];
 
 #define MATRIX_MSBTN_ROW 22
 static bool send_led_report(uint8_t* leds);
+
+#ifdef ENABLE_U2U
+static void u2u_send_keyboard_report(keyboard_parse_result_t const* report) {
+    static report_keyboard_t last_report;
+    static bool              have_last_report;
+
+    report_keyboard_t output = {0};
+#ifdef KEYBOARD_SHARED_EP
+    output.report_id = REPORT_ID_KEYBOARD;
+#endif
+    output.mods = report->bits[0xE0 >> 3];
+
+    uint8_t key_count = 0;
+    for (uint16_t usage = 0x04; usage < 0xE0; usage++) {
+        if (!(report->bits[usage >> 3] & (1u << (usage & 0x07)))) {
+            continue;
+        }
+
+        if (key_count < KEYBOARD_REPORT_KEYS) {
+            output.keys[key_count] = usage;
+        }
+        key_count++;
+    }
+
+    if (key_count > KEYBOARD_REPORT_KEYS) {
+        memset(output.keys, 0, sizeof(output.keys));
+        output.keys[0] = 0x01;
+    }
+
+    if (!have_last_report || memcmp(&output, &last_report, sizeof(output)) != 0) {
+        host_keyboard_send(&output);
+        last_report = output;
+        have_last_report = true;
+    }
+}
+#endif
 
 void matrix_init_custom(void) {
     // Configure LED pin
@@ -58,6 +94,11 @@ bool matrix_scan_custom(matrix_row_t current_matrix[]) {
         uint8_t const head = __atomic_load_n(&hid_report_queue_head, __ATOMIC_ACQUIRE);
         __atomic_store_n(&hid_report_queue_tail, head, __ATOMIC_RELEASE);
 
+#ifdef ENABLE_U2U
+        keyboard_parse_result_t empty_report = {0};
+        u2u_send_keyboard_report(&empty_report);
+#endif
+
         for (uint8_t rowIdx = 0; rowIdx < MATRIX_ROWS; rowIdx++) {
             if (current_matrix[rowIdx] != 0) {
                 matrix_has_changed     = true;
@@ -73,7 +114,6 @@ bool matrix_scan_custom(matrix_row_t current_matrix[]) {
     uint8_t const head = __atomic_load_n(&hid_report_queue_head, __ATOMIC_ACQUIRE);
     if (tail != head) {
         hid_report_queue_entry_t const* entry = &hid_report_queue[tail % HID_REPORT_QUEUE_DEPTH];
-        matrix_dest = current_matrix;
         matrix_has_changed = parse_report(entry->interface, (uint8_t*)entry->data, entry->len);
         __atomic_store_n(&hid_report_queue_tail, tail + 1, __ATOMIC_RELEASE);
         return matrix_has_changed;
@@ -259,13 +299,7 @@ extern volatile uint8_t startFlag;
 //TO-DO this should be adding a switch for control using u2u or keytest
 #ifdef  ENABLE_U2U
 if(startFlag == false){
-    for (uint8_t rowIdx = 0; rowIdx < MATRIX_ROWS - 1; rowIdx++) {
-        matrix_dest[rowIdx + 1] = report->bits[rowIdx];
-    }
-
-    // copy modifier bits
-    matrix_dest[0] = report->bits[28];
-    matrix_dest[29] = 0;
+    u2u_send_keyboard_report(report);
 }
 #endif
 }
