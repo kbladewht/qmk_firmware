@@ -3,6 +3,7 @@
 
 #include "c1.h"
 #include "ch.h"
+#include "hal.h"
 #include "v18/sdk_compat.h"
 #include "tusb.h"
 #include "pio_usb.h"
@@ -15,23 +16,28 @@ __attribute__((weak)) void stdio_flush(void) {
 }
 
 static alarm_pool_t *const dummy_alarm_pool = (alarm_pool_t *)1;
-static virtual_timer_t host_timer;
 static repeating_timer_t * volatile active_timer;
-static bool host_timer_initialized;
+static bool host_alarm_bound;
+static systime_t host_alarm_deadline;
 
 volatile uint32_t v18_tuh_task_polls;
 volatile uint32_t pio_usb_dbg_frame_count;
 
-static void host_timer_cb(virtual_timer_t *vt, void *arg) {
-    repeating_timer_t *timer = arg;
-    pio_usb_dbg_frame_count++;
-    if (timer->callback(timer)) {
+static void host_alarm_cb(unsigned alarm) {
+    (void)alarm;
+    repeating_timer_t *timer = active_timer;
+    if (timer == NULL) {
         return;
     }
 
-    timer->alarm_id = 0;
-    active_timer = NULL;
-    chVTResetI(vt);
+    pio_usb_dbg_frame_count++;
+    if (timer->callback(timer)) {
+        host_alarm_deadline += 1000;
+        stSetAlarmN(2, host_alarm_deadline);
+    } else {
+        timer->alarm_id = 0;
+        active_timer = NULL;
+    }
 }
 
 alarm_pool_t *alarm_pool_get_default(void) {
@@ -52,9 +58,10 @@ bool alarm_pool_add_repeating_timer_us(alarm_pool_t *pool, int64_t delay_us,
         return false;
     }
 
-    if (!host_timer_initialized) {
-        chVTObjectInit(&host_timer);
-        host_timer_initialized = true;
+    if (!host_alarm_bound) {
+        stBindAlarmN(2);
+        stSetCallback(2, host_alarm_cb);
+        host_alarm_bound = true;
     }
 
     out->pool = pool;
@@ -63,7 +70,8 @@ bool alarm_pool_add_repeating_timer_us(alarm_pool_t *pool, int64_t delay_us,
     out->user_data = user_data;
     out->alarm_id = 1;
     active_timer = out;
-    chVTSetContinuous(&host_timer, TIME_MS2I(1), host_timer_cb, out);
+    host_alarm_deadline = stGetCounter() + 1000;
+    stStartAlarmN(2, host_alarm_deadline);
     return true;
 }
 
@@ -72,7 +80,9 @@ bool cancel_repeating_timer(repeating_timer_t *timer) {
         return false;
     }
 
-    chVTReset(&host_timer);
+    if (host_alarm_bound && stIsAlarmActiveN(2)) {
+        stStopAlarmN(2);
+    }
     timer->alarm_id = 0;
     active_timer = NULL;
     return true;
@@ -81,6 +91,9 @@ bool cancel_repeating_timer(repeating_timer_t *timer) {
 // Initialize USB host stack on core1, identical to the official example.
 void c1_usbh(void) {
     pio_usb_configuration_t pio_cfg = PIO_USB_DEFAULT_CONFIG;
+    pio_cfg.pio_rx_num = 1;
+    pio_cfg.sm_rx = 0;
+    pio_cfg.sm_eop = 1;
 
     tuh_configure(1, TUH_CFGID_RPI_PIO_USB_CONFIGURATION, &pio_cfg);
     tuh_init(1);

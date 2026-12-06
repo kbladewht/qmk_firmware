@@ -14,7 +14,7 @@ OPT_DEFS += -DCRT0_EXTRA_CORES_NUMBER=1
 SRC += keyboards/v18/lib/Pico-PIO-USB/src/pio_usb.c
 SRC += keyboards/v18/lib/Pico-PIO-USB/src/pio_usb_host.c
 SRC += keyboards/v18/lib/Pico-PIO-USB/src/usb_crc.c
-SRC += keyboards/v18/ull/v18/pio_usb_ack_override.c
+SRC += keyboards/v18/ull/v18/pio_usb_rx_arming_override.c
 VPATH += keyboards/v18/lib/Pico-PIO-USB/src
 
 SRC += keyboards/v18/lib/tinyusb/src/tusb.c

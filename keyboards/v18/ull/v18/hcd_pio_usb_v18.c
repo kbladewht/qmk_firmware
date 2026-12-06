@@ -55,6 +55,7 @@ volatile uint32_t v18_pio_usb_attach_events;
 volatile uint32_t v18_pio_usb_remove_events;
 volatile uint32_t v18_pio_usb_reset_start_events;
 volatile uint32_t v18_pio_usb_reset_end_events;
+volatile uint32_t v18_pio_usb_last_event_rhport;
 
 //--------------------------------------------------------------------+
 // HCD API
@@ -219,11 +220,13 @@ void __no_inline_not_in_flash_func(pio_usb_host_irq_handler)(uint8_t root_id) {
 
   if ( ints & PIO_USB_INTS_CONNECT_BITS ) {
     v18_pio_usb_attach_events++;
+    v18_pio_usb_last_event_rhport = tu_rhport;
     hcd_event_device_attach(tu_rhport, true);
   }
 
   if ( ints & PIO_USB_INTS_DISCONNECT_BITS ) {
     v18_pio_usb_remove_events++;
+    v18_pio_usb_last_event_rhport = tu_rhport;
     hcd_event_device_remove(tu_rhport, true);
   }
 

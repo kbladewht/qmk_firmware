@@ -14,6 +14,7 @@
 extern volatile uint32_t pio_usb_dbg_frame_count;
 extern volatile uint32_t v18_pio_usb_attach_events;
 extern volatile uint32_t v18_pio_usb_remove_events;
+extern volatile uint32_t v18_pio_usb_last_event_rhport;
 extern volatile uint32_t v18_pio_usb_reset_start_events;
 extern volatile uint32_t v18_pio_usb_reset_end_events;
 extern volatile uint32_t v18_usbh_attach_queued;
@@ -36,8 +37,35 @@ volatile uint32_t v18_c1_status_iterations;
 static THD_WORKING_AREA(wa_c1_status, 2048);
 static THD_FUNCTION(c1_status, arg) {
     (void)arg;
+    uint32_t seen_attach_events = v18_pio_usb_attach_events;
+    uint32_t seen_remove_events = v18_pio_usb_remove_events;
+    bool line_state_known = false;
+    bool previous_connected = false;
+    uint32_t status_count = 0;
     while (1) {
         v18_c1_status_iterations++;
+        bool const connected = hcd_port_connect_status(1);
+        if (!line_state_known || connected != previous_connected) {
+            uprintf("[PIO-USB] line state: %s\n", connected ? "connected" : "disconnected");
+            previous_connected = connected;
+            line_state_known = true;
+        }
+        if (v18_pio_usb_attach_events != seen_attach_events) {
+            seen_attach_events = v18_pio_usb_attach_events;
+            uprintf("[PIO-USB] attach event rhport=%lu\n",
+                    (unsigned long)v18_pio_usb_last_event_rhport);
+        }
+        if (v18_pio_usb_remove_events != seen_remove_events) {
+            seen_remove_events = v18_pio_usb_remove_events;
+            uprintf("[PIO-USB] remove event rhport=%lu\n",
+                    (unsigned long)v18_pio_usb_last_event_rhport);
+        }
+        status_count++;
+        if (status_count < 2) {
+            chThdSleepMilliseconds(1000);
+            continue;
+        }
+        status_count = 0;
         uint8_t const hid_count = tuh_hid_instance_count(1);
         root_port_t *root = PIO_USB_ROOT_PORT(0);
         uprintf("[HOST] c=%u root=%u s=%u line=%u a=%lu rm=%lu q=%lu/%lu e=%lu n=%lu st=%u r=%lu/%lu t=%lu f=%lu\n",
@@ -56,9 +84,10 @@ static THD_FUNCTION(c1_status, arg) {
                 (unsigned long)v18_pio_usb_reset_end_events,
                 (unsigned long)v18_tuh_task_polls,
                 (unsigned long)pio_usb_dbg_frame_count);
-        uprintf("[HOST] mounted=%u hid=%u timer=%lu host_frame=%lu\n",
+        uprintf("[HOST] mounted=%u hid=%u proto=%u timer=%lu host_frame=%lu\n",
                 (unsigned int)tuh_mounted(1),
                 (unsigned int)hid_count,
+                (unsigned int)(hid_count ? tuh_hid_interface_protocol(1, 0) : 0xff),
                 (unsigned long)pio_usb_dbg_frame_count,
                 (unsigned long)pio_usb_host_get_frame_number());
         uprintf("[HOST] ctrl=%lu/%lu\n",
@@ -85,7 +114,7 @@ static THD_FUNCTION(c1_status, arg) {
                 break;
             }
         }
-        chThdSleepMilliseconds(2000);
+        chThdSleepMilliseconds(1000);
     }
 }
 
