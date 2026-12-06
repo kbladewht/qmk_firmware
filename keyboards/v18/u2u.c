@@ -100,7 +100,7 @@ void housekeeping_task_user(void) {
         uprintf("[BOOT] QMK main loop ready at %lu ms\n",
                 (unsigned long)TIME_I2MS(chVTGetSystemTimeX()));
         uprintf("[BOOT] launching core1 after QMK initialization\n");
-        rp_core1_start_deferred();
+        // rp_core1_start_deferred();
     }
     tusb_print_debug_buffer();
 
