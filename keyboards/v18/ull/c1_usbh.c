@@ -7,6 +7,11 @@
 #include "pio_usb.h"
 #include "pio_usb_ll.h"
 #include "pico/time.h"
+#include "pico/stdio.h"
+
+// QMK uses ChibiOS stdio; the Pico stdio backend is not linked.
+__attribute__((weak)) void stdio_flush(void) {
+}
 
 static alarm_pool_t *const dummy_alarm_pool = (alarm_pool_t *)1;
 static virtual_timer_t host_timer;
