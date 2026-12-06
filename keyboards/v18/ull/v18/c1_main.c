@@ -28,11 +28,16 @@ extern volatile uint8_t v18_usbh_last_control_request;
 extern volatile uint8_t v18_usbh_last_control_stage;
 extern volatile uint8_t v18_usbh_last_control_result;
 extern volatile uint32_t v18_usbh_last_control_length;
+extern uint32_t pio_usb_host_get_frame_number(void);
+
+volatile uint32_t v18_c1_boot_stage;
+volatile uint32_t v18_c1_status_iterations;
 
 static THD_WORKING_AREA(wa_c1_status, 2048);
 static THD_FUNCTION(c1_status, arg) {
     (void)arg;
     while (1) {
+        v18_c1_status_iterations++;
         uint8_t const hid_count = tuh_hid_instance_count(1);
         root_port_t *root = PIO_USB_ROOT_PORT(0);
         uprintf("[HOST] c=%u root=%u s=%u line=%u a=%lu rm=%lu q=%lu/%lu e=%lu n=%lu st=%u r=%lu/%lu t=%lu f=%lu\n",
@@ -51,10 +56,11 @@ static THD_FUNCTION(c1_status, arg) {
                 (unsigned long)v18_pio_usb_reset_end_events,
                 (unsigned long)v18_tuh_task_polls,
                 (unsigned long)pio_usb_dbg_frame_count);
-        uprintf("[HOST] mounted=%u hid=%u frame=%lu\n",
+        uprintf("[HOST] mounted=%u hid=%u timer=%lu host_frame=%lu\n",
                 (unsigned int)tuh_mounted(1),
                 (unsigned int)hid_count,
-                (unsigned long)pio_usb_dbg_frame_count);
+                (unsigned long)pio_usb_dbg_frame_count,
+                (unsigned long)pio_usb_host_get_frame_number());
         uprintf("[HOST] ctrl=%lu/%lu\n",
                 (unsigned long)v18_usbh_control_success,
                 (unsigned long)v18_usbh_control_fail);
@@ -84,14 +90,18 @@ static THD_FUNCTION(c1_status, arg) {
 }
 
 void c1_main(void) {
+    v18_c1_boot_stage = 1;
     chSysWaitSystemState(ch_sys_running);
+    v18_c1_boot_stage = 2;
     chInstanceObjectInit(&ch1, &ch_core1_cfg);
     chSysUnlock();
+    v18_c1_boot_stage = 3;
 
     chThdSleepMilliseconds(10);
     while (!c1_clock_ready) {
         chThdSleepMilliseconds(1);
     }
+    v18_c1_boot_stage = 4;
 
     clock_set_reported_hz(clk_sys, RP_CLK_SYS_FREQ);
 
@@ -102,9 +112,11 @@ void c1_main(void) {
     uprintf("[V18] sysclk=%lu\n", (unsigned long)clock_get_hz(clk_sys));
     uprintf("[V18] c1_usbh start\n");
     c1_usbh();
+    v18_c1_boot_stage = 5;
     uprintf("[V18] c1_usbh end\n");
 
     chThdCreateStatic(wa_c1_status, sizeof(wa_c1_status), NORMALPRIO + 2, c1_status, NULL);
+    v18_c1_boot_stage = 6;
 
     while (1) {
         c1_main_task();

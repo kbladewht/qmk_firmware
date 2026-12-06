@@ -5,6 +5,11 @@
 
 #include_next <mcuconf.h>
 
+#ifndef RP_CORE1_START_OVERRIDE
+#undef RP_CORE1_START
+#define RP_CORE1_START TRUE
+#endif
+
 #undef RP_PLL_SYS_VCO_FREQ
 #define RP_PLL_SYS_VCO_FREQ 1200000000U
 
