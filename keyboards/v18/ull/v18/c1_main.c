@@ -3,6 +3,7 @@
 #include "ch.h"
 #include "hal.h"
 #include "pico/platform.h"
+#include "sdk_compat.h"
 #include "print.h"
 #include "tusb.h"
 #include "host/hcd.h"

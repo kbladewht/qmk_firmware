@@ -3,6 +3,7 @@
 
 #include "c1.h"
 #include "ch.h"
+#include "v18/sdk_compat.h"
 #include "tusb.h"
 #include "pio_usb.h"
 #include "pio_usb_ll.h"

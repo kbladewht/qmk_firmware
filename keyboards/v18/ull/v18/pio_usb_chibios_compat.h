@@ -1,6 +1,11 @@
 #pragma once
 
+#include "sdk_compat.h"
 #include "pico/platform.h"
+
+#if defined(PICO_RP2350)
+#define pads_bank0_hw padsbank0_hw
+#endif
 
 #undef __not_in_flash_func
 #undef __time_critical_func

@@ -11,8 +11,8 @@ POINTING_DEVICE_DRIVER = custom
 
 OPT_DEFS += -DCRT0_EXTRA_CORES_NUMBER=1
 
-SRC += keyboards/v18/ull/v18/pio_usb_v18.c
-SRC += keyboards/v18/ull/v18/pio_usb_host_v18.c
+SRC += keyboards/v18/lib/Pico-PIO-USB/src/pio_usb.c
+SRC += keyboards/v18/lib/Pico-PIO-USB/src/pio_usb_host.c
 SRC += keyboards/v18/lib/Pico-PIO-USB/src/usb_crc.c
 VPATH += keyboards/v18/lib/Pico-PIO-USB/src
 

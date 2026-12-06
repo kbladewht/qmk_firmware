@@ -4,6 +4,10 @@
 #include "hardware/pio.h"
 #include "hardware/structs/sio.h"
 
+#if defined(PICO_RP2350)
+#define pads_bank0_hw padsbank0_hw
+#endif
+
 #define RP2350_IO_BANK0_BASE  (0x40000000u + 0x00028000u)
 #define RP2350_PADS_BANK0_BASE (0x40000000u + 0x00038000u)
 
@@ -43,6 +47,14 @@ static __always_inline void rp2350_gpio_set_function(uint pin, uint function) {
 static __always_inline uint rp2350_gpio_get_function(uint pin) {
     return RP2350_IO_BANK0[pin].CTRL & RP2350_GPIO_FUNCSEL_BITS;
 }
+
+#if PICO_SDK_VERSION_MAJOR < 2 || (PICO_SDK_VERSION_MAJOR == 2 && PICO_SDK_VERSION_MINOR < 1)
+static __always_inline void pio_sm_set_jmp_pin(PIO pio, uint sm, uint jmp_pin) {
+    pio->sm[sm].execctrl =
+        (pio->sm[sm].execctrl & ~PIO_SM0_EXECCTRL_JMP_PIN_BITS) |
+        (jmp_pin << PIO_SM0_EXECCTRL_JMP_PIN_LSB);
+}
+#endif
 
 static __always_inline bool rp2350_gpio_get(uint pin) {
     return (sio_hw->gpio_in & (1u << pin)) != 0;
@@ -125,14 +137,4 @@ static __always_inline PIO pio_get_instance(uint instance) {
 #define NUM_PIO_IRQS (2u)
 #define PIO_IRQ_NUM(pio, irqn) (PIO0_IRQ_0 + NUM_PIO_IRQS * PIO_NUM(pio) + (irqn))
 
-#endif
-
-#if PICO_SDK_VERSION_MAJOR < 2 || (PICO_SDK_VERSION_MAJOR == 2 && PICO_SDK_VERSION_MINOR < 1)
-static inline void pio_sm_set_pins_with_mask64(PIO pio, uint sm, uint64_t pin_values, uint64_t pin_mask) {
-    pio_sm_set_pins_with_mask(pio, sm, (uint32_t) pin_values, (uint32_t) pin_mask);
-}
-
-static inline void pio_sm_set_pindirs_with_mask64(PIO pio, uint sm, uint64_t pin_values, uint64_t pin_mask) {
-    pio_sm_set_pindirs_with_mask(pio, sm, (uint32_t) pin_values, (uint32_t) pin_mask);
-}
 #endif
