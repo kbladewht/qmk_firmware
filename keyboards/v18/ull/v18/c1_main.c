@@ -24,6 +24,10 @@ extern volatile uint8_t v18_usbh_enum_stage;
 extern volatile uint32_t v18_tuh_task_polls;
 extern volatile uint32_t v18_usbh_control_success;
 extern volatile uint32_t v18_usbh_control_fail;
+extern volatile uint8_t v18_usbh_last_control_request;
+extern volatile uint8_t v18_usbh_last_control_stage;
+extern volatile uint8_t v18_usbh_last_control_result;
+extern volatile uint32_t v18_usbh_last_control_length;
 extern volatile uint32_t v18_pio_setup_calls;
 extern volatile uint32_t v18_pio_setup_complete;
 extern volatile uint32_t v18_pio_setup_error;
@@ -32,6 +36,7 @@ extern volatile uint32_t v18_pio_in_error;
 extern volatile uint32_t v18_pio_out_complete;
 extern volatile uint32_t v18_pio_out_error;
 extern volatile uint32_t v18_pio_in_rx_count;
+extern volatile uint32_t v18_pio_in_rx_fifo_level;
 extern volatile uint32_t v18_pio_in_rx_irq;
 extern volatile uint32_t v18_pio_in_rx_crc_match;
 extern volatile uint8_t v18_pio_in_rx0;
@@ -45,28 +50,11 @@ extern volatile uint8_t v18_pio_handshake_rx1;
 extern volatile uint32_t v18_pio_setup_tx_irq;
 
 static virtual_timer_t vt;
-static uint32_t        next_sof;
 
 static void __no_inline_not_in_flash_func(timer_cb)(virtual_timer_t *_vt, void *_) {
-    static bool sync;
-
-    uint32_t enter_time = st_lld_get_counter();
-    if (enter_time >= next_sof) {
-        sync = false;
-    } else {
-        while (st_lld_get_counter() <= next_sof) {
-            continue;
-        }
-    }
-
+    (void)_vt;
+    (void)_;
     pio_usb_host_frame();
-
-    if (!sync) {
-        sync     = true;
-        next_sof = enter_time + 1010;
-    } else {
-        next_sof += 1000;
-    }
 }
 
 static THD_WORKING_AREA(wa_c1_status, 2048);
@@ -105,14 +93,20 @@ static THD_FUNCTION(c1_status, arg) {
                 (unsigned long)v18_pio_in_error,
                 (unsigned long)v18_pio_out_complete,
                 (unsigned long)v18_pio_out_error);
+        uprintf("[HOST] lastctrl req=%02x stage=%u result=%u len=%lu\n",
+                (unsigned int)v18_usbh_last_control_request,
+                (unsigned int)v18_usbh_last_control_stage,
+                (unsigned int)v18_usbh_last_control_result,
+                (unsigned long)v18_usbh_last_control_length);
         uprintf("[HOST] rx=%lu %02x/%02x irq=%08lx txirq=%08lx\n",
                 (unsigned long)v18_pio_handshake_rx_count,
                 (unsigned int)v18_pio_handshake_rx0,
                 (unsigned int)v18_pio_handshake_rx1,
                 (unsigned long)v18_pio_handshake_rx_irq,
                 (unsigned long)v18_pio_setup_tx_irq);
-        uprintf("[HOST] inrx=%lu %02x/%02x/%02x/%02x crc=%lu irq=%08lx\n",
+        uprintf("[HOST] inrx=%lu fifo=%lu %02x/%02x/%02x/%02x crc=%lu irq=%08lx\n",
                 (unsigned long)v18_pio_in_rx_count,
+                (unsigned long)v18_pio_in_rx_fifo_level,
                 (unsigned int)v18_pio_in_rx0,
                 (unsigned int)v18_pio_in_rx1,
                 (unsigned int)v18_pio_in_rx2,
@@ -154,5 +148,4 @@ void c1_main(void) {
 void c1_start_timer(void) {
     chVTObjectInit(&vt);
     chVTSetContinuous(&vt, TIME_MS2I(1), timer_cb, NULL);
-    next_sof = st_lld_get_counter() + 1010;
 }

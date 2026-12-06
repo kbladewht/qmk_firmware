@@ -256,6 +256,10 @@ volatile uint32_t v18_usbh_enum_started;
 volatile uint8_t v18_usbh_enum_stage;
 volatile uint32_t v18_usbh_control_success;
 volatile uint32_t v18_usbh_control_fail;
+volatile uint8_t v18_usbh_last_control_request;
+volatile uint8_t v18_usbh_last_control_stage;
+volatile uint8_t v18_usbh_last_control_result;
+volatile uint32_t v18_usbh_last_control_length;
 
 CFG_TUH_MEM_SECTION CFG_TUH_MEM_ALIGN
 static uint8_t _usbh_ctrl_buf[CFG_TUH_ENUMERATION_BUFSIZE];
@@ -711,6 +715,10 @@ static bool usbh_control_xfer_cb (uint8_t daddr, uint8_t ep_addr, xfer_result_t 
 
   const uint8_t rhport = usbh_get_rhport(daddr);
   tusb_control_request_t const * request = &_ctrl_xfer.request;
+  v18_usbh_last_control_request = request->bRequest;
+  v18_usbh_last_control_stage = _ctrl_xfer.stage;
+  v18_usbh_last_control_result = (uint8_t)result;
+  v18_usbh_last_control_length = xferred_bytes;
 
   if (XFER_RESULT_SUCCESS != result) {
     v18_usbh_control_fail++;
@@ -1542,8 +1550,10 @@ static bool enum_new_device(hcd_event_t* event) {
     // connected/disconnected directly with roothub
     v18_usbh_enum_stage = 2;
     hcd_port_reset(_dev0.rhport);
+    v18_usbh_enum_stage = 21;
     osal_task_delay(ENUM_RESET_DELAY); // TODO may not work for no-OS on MCU that require reset_end() since
     // sof of controller may not running while resetting
+    v18_usbh_enum_stage = 22;
     hcd_port_reset_end(_dev0.rhport);
     v18_usbh_enum_stage = 3;
 

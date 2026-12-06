@@ -32,6 +32,7 @@ volatile uint32_t v18_pio_in_error;
 volatile uint32_t v18_pio_out_complete;
 volatile uint32_t v18_pio_out_error;
 volatile uint32_t v18_pio_in_rx_count;
+volatile uint32_t v18_pio_in_rx_fifo_level;
 volatile uint32_t v18_pio_in_rx_irq;
 volatile uint32_t v18_pio_in_rx_crc_match;
 volatile uint8_t v18_pio_in_rx0;

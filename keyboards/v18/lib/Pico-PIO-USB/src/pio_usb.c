@@ -36,6 +36,7 @@ extern volatile uint32_t v18_pio_handshake_rx_irq;
 extern volatile uint8_t v18_pio_handshake_rx0;
 extern volatile uint8_t v18_pio_handshake_rx1;
 extern volatile uint32_t v18_pio_in_rx_count;
+extern volatile uint32_t v18_pio_in_rx_fifo_level;
 extern volatile uint32_t v18_pio_in_rx_irq;
 extern volatile uint32_t v18_pio_in_rx_crc_match;
 extern volatile uint8_t v18_pio_in_rx0;
@@ -130,8 +131,8 @@ void __no_inline_not_in_flash_func(pio_usb_bus_prepare_receive)(const pio_port_t
 }
 
 void __no_inline_not_in_flash_func(pio_usb_bus_start_receive)(const pio_port_t *pp) {
-  pp->pio_usb_rx->irq = IRQ_RX_ALL_MASK;
   pp->pio_usb_rx->ctrl |= (1 << pp->sm_rx);
+  pp->pio_usb_rx->irq = IRQ_RX_ALL_MASK;
 }
 
 uint8_t __no_inline_not_in_flash_func(pio_usb_bus_wait_handshake)(pio_port_t* pp) {
@@ -199,6 +200,21 @@ int __no_inline_not_in_flash_func(pio_usb_bus_receive_packet_and_handshake)(
           crc_receive_inverse = crc_receive ^ 0xffff;
           crc_match = (crc_receive_inverse == crc_prev2);
         }
+      }
+
+      v18_pio_in_rx_fifo_level =
+          pio_sm_get_rx_fifo_level(pp->pio_usb_rx, pp->sm_rx);
+      while (pio_sm_get_rx_fifo_level(pp->pio_usb_rx, pp->sm_rx)) {
+        uint8_t data = pio_sm_get(pp->pio_usb_rx, pp->sm_rx) >> 24;
+        crc_prev2 = crc_prev;
+        crc_prev = crc;
+        crc = update_usb_crc16(crc, data);
+        if (idx < sizeof(pp->usb_rx_buffer)) {
+          pp->usb_rx_buffer[idx++] = data;
+        }
+        crc_receive = (crc_receive >> 8) | (data << 8);
+        crc_receive_inverse = crc_receive ^ 0xffff;
+        crc_match = (crc_receive_inverse == crc_prev2);
       }
 
       v18_pio_in_rx_count = idx;
@@ -390,7 +406,9 @@ static inline __force_inline void prepare_tx_data(endpoint_t *ep) {
   ep->buffer[1] = (ep->data_id == 1)
                       ? USB_PID_DATA1
                       : USB_PID_DATA0; // USB_PID_SETUP also DATA0
-  memcpy(ep->buffer + 2, ep->app_buf, xact_len);
+  if (xact_len != 0) {
+    memcpy(ep->buffer + 2, ep->app_buf, xact_len);
+  }
 
   uint16_t const crc16 = calc_usb_crc16(ep->app_buf, xact_len);
   ep->buffer[2 + xact_len] = crc16 & 0xff;
@@ -421,7 +439,9 @@ bool __no_inline_not_in_flash_func(pio_usb_ll_transfer_start)(endpoint_t *ep,
 
 bool __no_inline_not_in_flash_func(pio_usb_ll_transfer_continue)(
     endpoint_t *ep, uint16_t xferred_bytes) {
-  ep->app_buf += xferred_bytes;
+  if (xferred_bytes != 0) {
+    ep->app_buf += xferred_bytes;
+  }
   ep->actual_len += xferred_bytes;
   ep->data_id ^= 1;
 
