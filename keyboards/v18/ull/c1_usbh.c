@@ -10,13 +10,15 @@
 
 static alarm_pool_t *const dummy_alarm_pool = (alarm_pool_t *)1;
 static virtual_timer_t host_timer;
-static repeating_timer_t *active_timer;
+static repeating_timer_t * volatile active_timer;
 static bool host_timer_initialized;
 
 volatile uint32_t v18_tuh_task_polls;
+extern volatile uint32_t pio_usb_dbg_frame_count;
 
 static void host_timer_cb(virtual_timer_t *vt, void *arg) {
     repeating_timer_t *timer = arg;
+    pio_usb_dbg_frame_count++;
     if (timer->callback(timer)) {
         return;
     }

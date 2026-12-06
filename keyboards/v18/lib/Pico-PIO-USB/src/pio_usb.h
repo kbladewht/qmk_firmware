@@ -1,6 +1,7 @@
 
 #pragma once
 
+#include "pio_usb_chibios_compat.h"
 #include "pio_usb_configuration.h"
 #include "usb_definitions.h"
 

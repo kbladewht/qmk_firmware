@@ -47,6 +47,16 @@ extern volatile uint32_t v18_pio_handshake_rx_irq;
 extern volatile uint8_t v18_pio_handshake_rx0;
 extern volatile uint8_t v18_pio_handshake_rx1;
 extern volatile uint32_t v18_pio_setup_tx_irq;
+extern volatile uint32_t v18_pio_out_tx_count;
+extern volatile uint32_t v18_pio_out_tx_irq;
+extern volatile uint8_t v18_pio_out_tx_addr;
+extern volatile uint8_t v18_pio_out_tx_ep;
+extern volatile uint8_t v18_pio_out_tx_data_id;
+extern volatile uint8_t v18_pio_out_tx_len;
+extern volatile uint8_t v18_pio_out_tx0;
+extern volatile uint8_t v18_pio_out_tx1;
+extern volatile uint8_t v18_pio_out_tx2;
+extern volatile uint8_t v18_pio_out_tx3;
 
 static THD_WORKING_AREA(wa_c1_status, 2048);
 static THD_FUNCTION(c1_status, arg) {
@@ -95,6 +105,17 @@ static THD_FUNCTION(c1_status, arg) {
                 (unsigned int)v18_pio_handshake_rx1,
                 (unsigned long)v18_pio_handshake_rx_irq,
                 (unsigned long)v18_pio_setup_tx_irq);
+        uprintf("[HOST] outtx=%lu addr=%u ep=%02x toggle=%u len=%u bytes=%02x/%02x/%02x/%02x irq=%08lx\n",
+                (unsigned long)v18_pio_out_tx_count,
+                (unsigned int)v18_pio_out_tx_addr,
+                (unsigned int)v18_pio_out_tx_ep,
+                (unsigned int)v18_pio_out_tx_data_id,
+                (unsigned int)v18_pio_out_tx_len,
+                (unsigned int)v18_pio_out_tx0,
+                (unsigned int)v18_pio_out_tx1,
+                (unsigned int)v18_pio_out_tx2,
+                (unsigned int)v18_pio_out_tx3,
+                (unsigned long)v18_pio_out_tx_irq);
         uprintf("[HOST] inrx=%lu fifo=%lu %02x/%02x/%02x/%02x crc=%lu irq=%08lx\n",
                 (unsigned long)v18_pio_in_rx_count,
                 (unsigned long)v18_pio_in_rx_fifo_level,
