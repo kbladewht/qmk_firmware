@@ -11,18 +11,18 @@ POINTING_DEVICE_DRIVER = custom
 
 OPT_DEFS += -DCRT0_EXTRA_CORES_NUMBER=1
 
-SRC += keyboards/v18/lib/Pico-PIO-USB/src/pio_usb.c
-SRC += keyboards/v18/lib/Pico-PIO-USB/src/pio_usb_host.c
+SRC += keyboards/v18/ull/v18/pio_usb_v18.c
+SRC += keyboards/v18/ull/v18/pio_usb_host_v18.c
 SRC += keyboards/v18/lib/Pico-PIO-USB/src/usb_crc.c
 VPATH += keyboards/v18/lib/Pico-PIO-USB/src
 
 SRC += keyboards/v18/lib/tinyusb/src/tusb.c
 SRC += keyboards/v18/lib/tinyusb/src/common/tusb_fifo.c
 
-SRC += keyboards/v18/lib/tinyusb/src/host/usbh.c
+SRC += keyboards/v18/ull/v18/usbh_v18.c
 SRC += keyboards/v18/lib/tinyusb/src/host/hub.c
 SRC += keyboards/v18/lib/tinyusb/src/class/hid/hid_host.c
-SRC += keyboards/v18/lib/tinyusb/src/portable/raspberrypi/pio_usb/hcd_pio_usb.c
+SRC += keyboards/v18/ull/v18/hcd_pio_usb_v18.c
 SRC += lib/pico-sdk/src/rp2_common/hardware_dma/dma.c
 SRC += lib/pico-sdk/src/rp2_common/pico_multicore/multicore.c
 SRC += lib/pico-sdk/src/rp2_common/hardware_irq/irq.c
@@ -35,6 +35,7 @@ SRC += lib/pico-sdk/src/rp2_common/hardware_pio/pio.c
 SRC += lib/pico-sdk/src/rp2_common/hardware_clocks/clocks.c
 
 VPATH += keyboards/v18/lib/tinyusb/src
+VPATH += keyboards/v18/lib/tinyusb/src/host
 VPATH += lib/pico-sdk/src/rp2_common/hardware_dma/include
 
 VPATH += lib/pico-sdk/src/rp2_common/hardware_irq/include

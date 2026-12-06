@@ -249,18 +249,6 @@ static usbh_device_t _usbh_devices[TOTAL_DEVICES];
 OSAL_QUEUE_DEF(usbh_int_set, _usbh_qdef, CFG_TUH_TASK_QUEUE_SZ, hcd_event_t);
 static osal_queue_t _usbh_q;
 
-volatile uint32_t v18_usbh_attach_queued;
-volatile uint32_t v18_usbh_attach_queue_failures;
-volatile uint32_t v18_usbh_attach_processed;
-volatile uint32_t v18_usbh_enum_started;
-volatile uint8_t v18_usbh_enum_stage;
-volatile uint32_t v18_usbh_control_success;
-volatile uint32_t v18_usbh_control_fail;
-volatile uint8_t v18_usbh_last_control_request;
-volatile uint8_t v18_usbh_last_control_stage;
-volatile uint8_t v18_usbh_last_control_result;
-volatile uint32_t v18_usbh_last_control_length;
-
 CFG_TUH_MEM_SECTION CFG_TUH_MEM_ALIGN
 static uint8_t _usbh_ctrl_buf[CFG_TUH_ENUMERATION_BUFSIZE];
 
@@ -494,7 +482,6 @@ void tuh_task_ext(uint32_t timeout_ms, bool in_isr) {
 
     switch (event.event_id) {
       case HCD_EVENT_DEVICE_ATTACH:
-        v18_usbh_attach_processed++;
         // due to the shared _usbh_ctrl_buf, we must complete enumerating one device before enumerating another one.
         // TODO better to have an separated queue for newly attached devices
         if (_dev0.enumerating) {
@@ -715,20 +702,14 @@ static bool usbh_control_xfer_cb (uint8_t daddr, uint8_t ep_addr, xfer_result_t 
 
   const uint8_t rhport = usbh_get_rhport(daddr);
   tusb_control_request_t const * request = &_ctrl_xfer.request;
-  v18_usbh_last_control_request = request->bRequest;
-  v18_usbh_last_control_stage = _ctrl_xfer.stage;
-  v18_usbh_last_control_result = (uint8_t)result;
-  v18_usbh_last_control_length = xferred_bytes;
 
   if (XFER_RESULT_SUCCESS != result) {
-    v18_usbh_control_fail++;
     TU_LOG_USBH("[%u:%u] Control %s, xferred_bytes = %" PRIu32 "\r\n", rhport, daddr, result == XFER_RESULT_STALLED ? "STALLED" : "FAILED", xferred_bytes);
     TU_LOG_BUF_USBH(request, 8);
 
     // terminate transfer if any stage failed
     _control_xfer_complete(daddr, result);
   }else {
-    v18_usbh_control_success++;
     switch(_ctrl_xfer.stage) {
       case CONTROL_STAGE_SETUP:
         if (request->wLength) {
@@ -991,15 +972,7 @@ TU_ATTR_FAST_FUNC void hcd_event_handler(hcd_event_t const* event, bool in_isr) 
     default: break;
   }
 
-  if (event->event_id == HCD_EVENT_DEVICE_ATTACH) {
-    if (queue_event(event, in_isr)) {
-      v18_usbh_attach_queued++;
-    } else {
-      v18_usbh_attach_queue_failures++;
-    }
-  } else {
-    queue_event(event, in_isr);
-  }
+  queue_event(event, in_isr);
 }
 
 //--------------------------------------------------------------------+
@@ -1540,36 +1513,27 @@ static void process_enumeration(tuh_xfer_t* xfer) {
 }
 
 static bool enum_new_device(hcd_event_t* event) {
-  v18_usbh_enum_started++;
-  v18_usbh_enum_stage = 1;
   _dev0.rhport = event->rhport;
   _dev0.hub_addr = event->connection.hub_addr;
   _dev0.hub_port = event->connection.hub_port;
 
   if (_dev0.hub_addr == 0) {
     // connected/disconnected directly with roothub
-    v18_usbh_enum_stage = 2;
     hcd_port_reset(_dev0.rhport);
-    v18_usbh_enum_stage = 21;
     osal_task_delay(ENUM_RESET_DELAY); // TODO may not work for no-OS on MCU that require reset_end() since
     // sof of controller may not running while resetting
-    v18_usbh_enum_stage = 22;
     hcd_port_reset_end(_dev0.rhport);
-    v18_usbh_enum_stage = 3;
 
     // wait until device connection is stable TODO non blocking
     osal_task_delay(ENUM_CONTACT_DEBOUNCING_DELAY);
-    v18_usbh_enum_stage = 4;
 
     // device unplugged while delaying
     if (!hcd_port_connect_status(_dev0.rhport)) {
-      v18_usbh_enum_stage = 10;
       enum_full_complete();
       return true;
     }
 
     _dev0.speed = hcd_port_speed_get(_dev0.rhport);
-    v18_usbh_enum_stage = 5;
     TU_LOG_USBH("%s Speed\r\n", tu_str_speed[_dev0.speed]);
 
     // fake transfer to kick-off the enumeration process
@@ -1578,9 +1542,7 @@ static bool enum_new_device(hcd_event_t* event) {
     xfer.result = XFER_RESULT_SUCCESS;
     xfer.user_data = ENUM_ADDR0_DEVICE_DESC;
 
-    v18_usbh_enum_stage = 6;
     process_enumeration(&xfer);
-    v18_usbh_enum_stage = 7;
   }
 #if CFG_TUH_HUB
   else {
@@ -1595,7 +1557,6 @@ static bool enum_new_device(hcd_event_t* event) {
   }
 #endif // hub
 
-  v18_usbh_enum_stage = 8;
   return true;
 }
 

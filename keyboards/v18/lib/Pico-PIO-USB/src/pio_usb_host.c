@@ -11,6 +11,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "hardware/sync.h"
 #include "hardware/pio.h"
 #include "sdk_compat.h"
 
@@ -23,26 +24,10 @@
 static alarm_pool_t *_alarm_pool = NULL;
 static repeating_timer_t sof_rt;
 static bool timer_active;
-volatile uint32_t v18_pio_setup_calls;
-volatile uint32_t v18_pio_setup_complete;
-volatile uint32_t v18_pio_setup_error;
-volatile uint32_t v18_pio_in_complete;
-volatile uint32_t v18_pio_in_error;
-volatile uint32_t v18_pio_out_complete;
-volatile uint32_t v18_pio_out_error;
-volatile uint32_t v18_pio_in_rx_count;
-volatile uint32_t v18_pio_in_rx_fifo_level;
-volatile uint32_t v18_pio_in_rx_irq;
-volatile uint32_t v18_pio_in_rx_crc_match;
-volatile uint8_t v18_pio_in_rx0;
-volatile uint8_t v18_pio_in_rx1;
-volatile uint8_t v18_pio_in_rx2;
-volatile uint8_t v18_pio_in_rx3;
-volatile uint32_t v18_pio_handshake_rx_count;
-volatile uint32_t v18_pio_handshake_rx_irq;
-volatile uint8_t v18_pio_handshake_rx0;
-volatile uint8_t v18_pio_handshake_rx1;
-volatile uint32_t v18_pio_setup_tx_irq;
+
+static volatile bool cancel_timer_flag;
+static volatile bool start_timer_flag;
+static __unused uint32_t int_stat;
 
 static bool sof_timer(repeating_timer_t *_rt);
 
@@ -103,11 +88,17 @@ usb_device_t *pio_usb_host_init(const pio_usb_configuration_t *c) {
 }
 
 void pio_usb_host_stop(void) {
-  stop_timer();
+  cancel_timer_flag = true;
+  while (cancel_timer_flag) {
+    continue;
+  }
 }
 
 void pio_usb_host_restart(void) {
-  start_timer(_alarm_pool);
+  start_timer_flag = true;
+  while (start_timer_flag) {
+    continue;
+  }
 }
 
 //--------------------------------------------------------------------+
@@ -340,6 +331,8 @@ void pio_usb_host_port_reset_end(uint8_t root_idx) {
                                (0b00u << root->pin_dp),
                                (0b11u << root->pin_dp));
 
+  busy_wait_us(100); // TODO check if this is neccessary
+
   // bus back to operating
   root->suspended = false;
 }
@@ -392,7 +385,6 @@ bool pio_usb_host_endpoint_open(uint8_t root_idx, uint8_t device_address,
 
 bool pio_usb_host_send_setup(uint8_t root_idx, uint8_t device_address,
                              uint8_t const setup_packet[8]) {
-  v18_pio_setup_calls++;
   endpoint_t *ep = _find_ep(root_idx, device_address, 0);
   if (!ep) {
     printf("cannot find ep 0x00\r\n");
@@ -446,7 +438,6 @@ static int __no_inline_not_in_flash_func(usb_in_transaction)(pio_port_t *pp,
     if (receive_pid == expect_pid) {
       memcpy(ep->app_buf, &pp->usb_rx_buffer[2], receive_len);
       pio_usb_ll_transfer_continue(ep, receive_len);
-      v18_pio_in_complete++;
     } else {
       // DATA0/1 mismatched, 0 for re-try next frame
     }
@@ -454,14 +445,12 @@ static int __no_inline_not_in_flash_func(usb_in_transaction)(pio_port_t *pp,
     // NAK try again next frame
   } else if (receive_pid == USB_PID_STALL) {
     pio_usb_ll_transfer_complete(ep, PIO_USB_INTS_ENDPOINT_STALLED_BITS);
-    v18_pio_in_error++;
   } else {
     res = -1;
     if ((pp->pio_usb_rx->irq & IRQ_RX_COMP_MASK) == 0) {
       res = -2;
     }
     pio_usb_ll_transfer_complete(ep, PIO_USB_INTS_ENDPOINT_ERROR_BITS);
-    v18_pio_in_error++;
   }
 
   pio_sm_set_enabled(pp->pio_usb_rx, pp->sm_rx, false);
@@ -493,15 +482,12 @@ static int __no_inline_not_in_flash_func(usb_out_transaction)(pio_port_t *pp,
 
   if (receive_token == USB_PID_ACK) {
     pio_usb_ll_transfer_continue(ep, xact_len);
-    v18_pio_out_complete++;
   } else if (receive_token == USB_PID_NAK) {
     // NAK try again next frame
   } else if (receive_token == USB_PID_STALL) {
     pio_usb_ll_transfer_complete(ep, PIO_USB_INTS_ENDPOINT_STALLED_BITS);
-    v18_pio_out_error++;
   } else {
     pio_usb_ll_transfer_complete(ep, PIO_USB_INTS_ENDPOINT_ERROR_BITS);
-    v18_pio_out_error++;
   }
 
   pio_sm_set_enabled(pp->pio_usb_rx, pp->sm_rx, false);
@@ -533,16 +519,13 @@ static int __no_inline_not_in_flash_func(usb_setup_transaction)(
   pio_usb_bus_start_receive(pp);
   pio_usb_bus_wait_handshake(pp);
 
-  v18_pio_setup_tx_irq = pp->pio_usb_tx->irq;
   ep->actual_len = 8;
 
   if (pp->usb_rx_buffer[0] == USB_SYNC && pp->usb_rx_buffer[1] == USB_PID_ACK) {
     pio_usb_ll_transfer_complete(ep, PIO_USB_INTS_ENDPOINT_COMPLETE_BITS);
-    v18_pio_setup_complete++;
   } else {
     res = -1;
     pio_usb_ll_transfer_complete(ep, PIO_USB_INTS_ENDPOINT_ERROR_BITS);
-    v18_pio_setup_error++;
   }
 
   pp->usb_rx_buffer[1] = 0; // reset buffer
@@ -1174,6 +1157,20 @@ void __no_inline_not_in_flash_func(pio_usb_host_task)(void) {
     }
   }
 
+  if (cancel_timer_flag) {
+    int_stat = save_and_disable_interrupts();
+    stop_timer();
+    if (pio_usb_root_port->root_device != NULL) {
+      device_disconnect(pio_usb_root_port->root_device);
+    }
+    cancel_timer_flag = false;
+  }
+
+  if (start_timer_flag) {
+    start_timer(_alarm_pool);
+    restore_interrupts(int_stat);
+    start_timer_flag = false;
+  }
 }
 
 static void __no_inline_not_in_flash_func(handle_endpoint_irq)(

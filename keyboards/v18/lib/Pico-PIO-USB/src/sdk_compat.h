@@ -1,7 +1,6 @@
 #pragma once
 
 #include <stdint.h>
-#include "hardware/structs/sio.h"
 
 #define RP2350_IO_BANK0_BASE  (0x40000000u + 0x00028000u)
 #define RP2350_PADS_BANK0_BASE (0x40000000u + 0x00038000u)
@@ -12,7 +11,7 @@ typedef struct {
 } rp2350_iobank_pin_t;
 
 #define RP2350_IO_BANK0 ((rp2350_iobank_pin_t *)RP2350_IO_BANK0_BASE)
-#define RP2350_PADS_BANK0 ((volatile uint32_t *)(RP2350_PADS_BANK0_BASE + 0x4u))
+#define RP2350_PADS_BANK0 ((volatile uint32_t *)RP2350_PADS_BANK0_BASE)
 
 #define RP2350_GPIO_FUNCSEL_BITS 0x0000001fu
 #define RP2350_GPIO_INOVER_BITS  0x00030000u
@@ -28,15 +27,10 @@ typedef struct {
 #define RP2350_PAD_DRIVE_BITS 0x00000030u
 #define RP2350_PAD_DRIVE_LSB  4u
 #define RP2350_PAD_IE       0x00000040u
-#define RP2350_PAD_OD       0x00000080u
-#define RP2350_PAD_ISO      0x00000100u
 
 static __always_inline void rp2350_gpio_set_function(uint pin, uint function) {
-    volatile uint32_t *pad = &RP2350_PADS_BANK0[pin];
-    *pad = (*pad | RP2350_PAD_IE) & ~RP2350_PAD_OD;
-
-    RP2350_IO_BANK0[pin].CTRL = function & RP2350_GPIO_FUNCSEL_BITS;
-    *pad &= ~RP2350_PAD_ISO;
+    volatile uint32_t *ctrl = &RP2350_IO_BANK0[pin].CTRL;
+    *ctrl = (*ctrl & ~RP2350_GPIO_FUNCSEL_BITS) | (function & RP2350_GPIO_FUNCSEL_BITS);
 }
 
 static __always_inline uint rp2350_gpio_get_function(uint pin) {
@@ -44,7 +38,7 @@ static __always_inline uint rp2350_gpio_get_function(uint pin) {
 }
 
 static __always_inline bool rp2350_gpio_get(uint pin) {
-    return (sio_hw->gpio_in & (1u << pin)) != 0;
+    return (RP2350_IO_BANK0[pin].STATUS >> 17u) & 1u;
 }
 
 static __always_inline void rp2350_gpio_pull_down(uint pin) {

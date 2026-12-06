@@ -16,14 +16,15 @@ SRC += keyboards/v18/ull/v18/c1_main.c
 SRC += keyboards/v18/ull/v18/pio_usb_ack_override.c
 
 PIO_USB_COMPAT_HEADER := $(TOP_DIR)/keyboards/v18/ull/v18/pio_usb_chibios_compat.h
-PIO_USB_SOURCE_FILES := $(wildcard keyboards/v18/lib/Pico-PIO-USB/src/*.c)
-PIO_USB_SOURCE_FILES += $(wildcard keyboards/v18/lib/tinyusb/src/portable/raspberrypi/pio_usb/*.c)
+PIO_USB_SOURCE_FILES := keyboards/v18/ull/v18/pio_usb_v18.c
+PIO_USB_SOURCE_FILES += keyboards/v18/ull/v18/pio_usb_host_v18.c
+PIO_USB_SOURCE_FILES += keyboards/v18/ull/v18/hcd_pio_usb_v18.c
 define PIO_USB_COMPAT_RULE
 $(INTERMEDIATE_OUTPUT)/$(patsubst %.c,%.o,$(patsubst ./%,%,$1)): FILE_SPECIFIC_CFLAGS += -include $(PIO_USB_COMPAT_HEADER)
 endef
 $(foreach src,$(PIO_USB_SOURCE_FILES),$(eval $(call PIO_USB_COMPAT_RULE,$(src))))
 
-$(INTERMEDIATE_OUTPUT)/keyboards/v18/lib/Pico-PIO-USB/src/pio_usb.o: FILE_SPECIFIC_CFLAGS += -Dpio_usb_bus_receive_packet_and_handshake=pio_usb_bus_receive_packet_and_handshake_library
+$(INTERMEDIATE_OUTPUT)/keyboards/v18/ull/v18/pio_usb_v18.o: FILE_SPECIFIC_CFLAGS += -Dpio_usb_bus_receive_packet_and_handshake=pio_usb_bus_receive_packet_and_handshake_library
 
 
 

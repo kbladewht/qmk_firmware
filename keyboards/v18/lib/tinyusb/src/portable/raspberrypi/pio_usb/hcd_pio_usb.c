@@ -50,11 +50,6 @@ extern bool pio_usb_host_endpoint_abort_transfer(uint8_t root_idx, uint8_t devic
 
 static pio_usb_configuration_t pio_host_cfg = PIO_USB_DEFAULT_CONFIG;
 
-volatile uint32_t v18_pio_usb_attach_events;
-volatile uint32_t v18_pio_usb_remove_events;
-volatile uint32_t v18_pio_usb_reset_start_events;
-volatile uint32_t v18_pio_usb_reset_end_events;
-
 //--------------------------------------------------------------------+
 // HCD API
 //--------------------------------------------------------------------+
@@ -76,14 +71,12 @@ bool hcd_init(uint8_t rhport) {
 
 void hcd_port_reset(uint8_t rhport) {
   uint8_t const pio_rhport = RHPORT_PIO(rhport);
-  v18_pio_usb_reset_start_events++;
   pio_usb_host_port_reset_start(pio_rhport);
 }
 
 void hcd_port_reset_end(uint8_t rhport) {
   uint8_t const pio_rhport = RHPORT_PIO(rhport);
   pio_usb_host_port_reset_end(pio_rhport);
-  v18_pio_usb_reset_end_events++;
 }
 
 bool hcd_port_connect_status(uint8_t rhport) {
@@ -92,7 +85,7 @@ bool hcd_port_connect_status(uint8_t rhport) {
   root_port_t *root = PIO_USB_ROOT_PORT(pio_rhport);
   port_pin_status_t line_state = pio_usb_bus_get_line_state(root);
 
-  return line_state == PORT_PIN_FS_IDLE || line_state == PORT_PIN_LS_IDLE;
+  return line_state != PORT_PIN_SE0;
 }
 
 tusb_speed_t hcd_port_speed_get(uint8_t rhport) {
@@ -207,12 +200,10 @@ void __no_inline_not_in_flash_func(pio_usb_host_irq_handler)(uint8_t root_id) {
   }
 
   if ( ints & PIO_USB_INTS_CONNECT_BITS ) {
-    v18_pio_usb_attach_events++;
     hcd_event_device_attach(tu_rhport, true);
   }
 
   if ( ints & PIO_USB_INTS_DISCONNECT_BITS ) {
-    v18_pio_usb_remove_events++;
     hcd_event_device_remove(tu_rhport, true);
   }
 
