@@ -70,6 +70,8 @@ typedef struct {
 
   volatile bool stalled;
   volatile bool has_transfer;
+  volatile bool transfer_started;
+  volatile bool transfer_aborted;
   uint8_t *app_buf;
   uint16_t total_len;
   uint16_t actual_len;

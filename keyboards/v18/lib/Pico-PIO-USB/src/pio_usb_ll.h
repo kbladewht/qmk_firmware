@@ -64,6 +64,10 @@ typedef struct {
   int8_t debug_pin_rx;
   int8_t debug_pin_eop;
 
+  const pio_program_t *fs_tx_program;
+  const pio_program_t *fs_tx_pre_program;
+  const pio_program_t *ls_tx_program;
+
   pio_clk_div_t clk_div_fs_tx;
   pio_clk_div_t clk_div_fs_rx;
   pio_clk_div_t clk_div_ls_tx;
