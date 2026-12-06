@@ -29,6 +29,7 @@
 #if CFG_TUH_ENABLED && (CFG_TUSB_MCU == OPT_MCU_RP2040) && CFG_TUH_RPI_PIO_USB
 
 #include "pico.h"
+#include "hardware/gpio.h"
 #include "hardware/pio.h"
 #include "sdk_compat.h"
 #include "pio_usb.h"
@@ -82,7 +83,12 @@ void hcd_port_reset(uint8_t rhport) {
 
 void hcd_port_reset_end(uint8_t rhport) {
   uint8_t const pio_rhport = RHPORT_PIO(rhport);
-  pio_usb_host_port_reset_end(pio_rhport);
+  root_port_t *root = PIO_USB_ROOT_PORT(pio_rhport);
+  gpio_set_oeover(root->pin_dp, GPIO_OVERRIDE_NORMAL);
+  gpio_set_oeover(root->pin_dm, GPIO_OVERRIDE_NORMAL);
+  gpio_set_outover(root->pin_dp, GPIO_OVERRIDE_NORMAL);
+  gpio_set_outover(root->pin_dm, GPIO_OVERRIDE_NORMAL);
+  root->suspended = false;
   v18_pio_usb_reset_end_events++;
 }
 

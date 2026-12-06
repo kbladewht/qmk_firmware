@@ -1,0 +1,1 @@
+gitdir: ../../../../../../.git/modules/keyboards/u2u/mini/lib/Pico-PIO-USB
